@@ -1,0 +1,20 @@
+# ILLUSTRATIVE. Made-up team budgets for `switchyard serve`. Fictional providers, made-up prices.
+# support uses the PRD 6.2 example; the others use the "far from the limit" values the case files use.
+illustrative: true
+teams:
+  support:
+    budget: {period: calendar_month_utc, soft_limit_micro: 8000, hard_limit_micro: 10000, overage: deny,
+      overage_cap_micro: 0}
+    cache: {enabled: true, ttl_ms: 60000}
+  marketing:
+    budget: {period: calendar_month_utc, soft_limit_micro: 1000000000000, hard_limit_micro: 1000000000000,
+      overage: deny, overage_cap_micro: 0}
+    cache: {enabled: false, ttl_ms: 60000}
+  research:
+    budget: {period: calendar_month_utc, soft_limit_micro: 1000000000000, hard_limit_micro: 1000000000000,
+      overage: deny, overage_cap_micro: 0}
+    cache: {enabled: false, ttl_ms: 60000}
+  legal:
+    budget: {period: calendar_month_utc, soft_limit_micro: 1000000000000, hard_limit_micro: 1000000000000,
+      overage: deny, overage_cap_micro: 0}
+    cache: {enabled: false, ttl_ms: 60000}
