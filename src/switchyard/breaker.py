@@ -54,6 +54,12 @@ class CircuitBreaker:
         with self._lock:
             return self._probe_in_flight
 
+    @property
+    def in_flight(self) -> int:
+        """Allowed non-probe calls not yet recorded or cancelled (Phase 2 tests read it)."""
+        with self._lock:
+            return self._in_flight
+
     def allow(self, now: int) -> Allow:
         with self._lock:
             if self._state is BreakerState.CLOSED:
@@ -121,13 +127,33 @@ class CircuitBreaker:
 
 
 class RetryBudget:
-    """Retries allowed as a share of first attempts in a sliding window (PRD 5.3)."""
+    """Retries allowed as a share of first attempts in a sliding window (PRD 5.3).
+
+    Phase 2: :meth:`take` checks and records a retry in one locked step, and :meth:`give_back` returns a grant
+    whose retry never started. Old timestamps are dropped, so a long-running server's lists stay bounded.
+    """
 
     def __init__(self, settings: RetryBudgetSettings) -> None:
         self._settings = settings
         self._lock = threading.Lock()
         self._first: list[int] = []
         self._retries: list[int] = []
+        self._max_now: int | None = None
+
+    def _prune(self, now: int) -> None:
+        """Drop timestamps no caller can still count. Call with the lock held.
+
+        Pruning is against the largest ``now`` seen, never the caller's own, less two windows. A caller whose
+        ``now`` is up to one whole window older than the largest seen counts exactly; counting filters by
+        window anyway, so keeping extra entries never changes a result.
+        """
+        if self._max_now is None or now > self._max_now:
+            self._max_now = now
+        floor_ts = self._max_now - 2 * self._settings.window_ms
+        if self._first and min(self._first) <= floor_ts:
+            self._first = [t for t in self._first if t > floor_ts]
+        if self._retries and min(self._retries) <= floor_ts:
+            self._retries = [t for t in self._retries if t > floor_ts]
 
     def note_first_attempt(self, ts: int) -> None:
         with self._lock:
@@ -137,18 +163,42 @@ class RetryBudget:
         with self._lock:
             self._retries.append(ts)
 
+    def _counts(self, now: int) -> tuple[int, int, int]:
+        self._prune(now)
+        floor_ts = now - self._settings.window_ms
+        first = sum(1 for t in self._first if t > floor_ts)
+        retries = sum(1 for t in self._retries if t > floor_ts)
+        allowed = max(self._settings.min_retries, first * self._settings.ratio_pct // 100)
+        return first, retries, allowed
+
     def counts(self, now: int) -> tuple[int, int, int]:
         """``(first_in_window, retries_in_window, allowed)``; "in window" means ``ts > now - window_ms``."""
         with self._lock:
-            floor_ts = now - self._settings.window_ms
-            first = sum(1 for t in self._first if t > floor_ts)
-            retries = sum(1 for t in self._retries if t > floor_ts)
-        allowed = max(self._settings.min_retries, first * self._settings.ratio_pct // 100)
-        return first, retries, allowed
+            return self._counts(now)
 
     def can_retry(self, now: int) -> bool:
         _, retries, allowed = self.counts(now)
         return retries < allowed
+
+    def take(self, now: int, start_ts: int) -> bool:
+        """If a retry is allowed at ``now``, record one starting at ``start_ts`` and return True (atomic)."""
+        with self._lock:
+            _, retries, allowed = self._counts(now)
+            if retries >= allowed:
+                return False
+            self._retries.append(start_ts)
+            return True
+
+    def give_back(self, start_ts: int) -> None:
+        """Return a grant from :meth:`take` whose retry did not start (breaker skip or budget refusal)."""
+        with self._lock:
+            if start_ts in self._retries:
+                self._retries.remove(start_ts)
+
+    def size(self) -> int:
+        """Timestamps held (for the pruning test)."""
+        with self._lock:
+            return len(self._first) + len(self._retries)
 
 
 class Health:

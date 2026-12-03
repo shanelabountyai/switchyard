@@ -65,6 +65,8 @@ Yardstick can. Section 9 describes how a route change could be gated by a Yardst
 - In examples, `t=250` means 250 ms after the case's `start_at`.
 - Phase 1 runs requests one at a time. A request starts at `max(clock, arrival)`. A fake provider "takes" its
   scripted latency by advancing the fake clock. Backoff advances the fake clock the same way.
+- From Phase 2, a call finishes at its start time plus its latency, so two calls in flight do not add their
+  latencies.
 
 ### 3.3 The illustrative catalog
 
@@ -125,6 +127,7 @@ These live in the policy file's `engine` block. They are defaults for the exampl
 | `max_output_tokens` | int ≥ 1 | Hard cap. A fake provider never returns more |
 | `temperature` | decimal string | Default `"0"` |
 | `max_latency_ms`, `max_cost_micro` | optional int | May only tighten the rule's limits (the smaller value wins) |
+| `model_hint` | string, at most 200 characters | Phase 2: the OpenAI request's `model` field. Recorded on the trace. Not read by routing and not in the cache key. Default `""` |
 
 ### 3.7 Order of work for one request
 
@@ -512,6 +515,7 @@ Team `research` (cache on, TTL 60,000 ms) sends the same request under the `defa
 | `status` | One of the six statuses |
 | `flags` | `soft_limit_crossed`, `over_hard_limit`, `downgraded`, `fallback_used` |
 | `cost_micro` | Sum of `attempts[].cost_micro` |
+| `model_hint` | From the request (Phase 2). `""` when the request had none |
 
 The message text is **not** in the trace. Only the cache key hash is.
 

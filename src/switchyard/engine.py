@@ -2,11 +2,16 @@
 
 Order for one request: validation, team lookup, route, cache, attempt loop (breaker check, budget reserve,
 provider call, settle, then retry, fall back or stop), cache store, trace. Every request gets one trace.
+
+Phase 2 (PHASE-2-PLAN.md section 6): requests may overlap. The seen-id check and the trace list share one
+lock; a call finishes at its start plus its latency (``Clock.advance_to``), so two calls in flight do not add
+their latencies; a retry is granted and recorded in one step. With one request at a time nothing changes.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+import threading
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -21,6 +26,7 @@ from switchyard.ledger import Ledger
 from switchyard.models import (
     DOWNGRADED,
     FALLBACK_USED,
+    MAX_MODEL_HINT,
     Attempt,
     BreakerState,
     CacheStatus,
@@ -37,6 +43,7 @@ from switchyard.models import (
     Status,
     TeamConfig,
     Trace,
+    encodable,
 )
 from switchyard.money import cost_micro
 from switchyard.providers.base import Provider
@@ -65,10 +72,29 @@ class _Run:
     cache: CacheStatus = CacheStatus.NOT_CHECKED
     cache_key: str = ""
     avoided_micro: int = 0
+    model_hint: str = ""
 
 
 def _text(value: object) -> str:
-    return value if isinstance(value, str) else ""
+    """A raw field copied onto a ``bad_request`` trace: a string that can be written as UTF-8, else ``""``."""
+    return value if isinstance(value, str) and encodable(value) else ""
+
+
+def _hint(value: object) -> str:
+    text = _text(value)
+    return text if len(text) <= MAX_MODEL_HINT else ""
+
+
+@dataclass(frozen=True)
+class Served:
+    """What one request produced: its trace, and on ``ok`` the answer text and the model that gave it.
+
+    On a cache hit ``text`` and ``model`` are the stored ones. On any other status both are ``""``.
+    """
+
+    trace: Trace
+    text: str
+    model: str
 
 
 class Engine:
@@ -82,7 +108,12 @@ class Engine:
         ledger: Ledger,
         health: Health,
         cache: ExactCache,
+        *,
+        on_trace: Callable[[Trace], None] | None = None,
+        keep_traces: bool = True,
     ) -> None:
+        """``on_trace`` is called under the trace lock right after each trace is kept (the Phase 2 file).
+        ``keep_traces=False`` skips the in-memory list (a long-running server)."""
         missing = sorted(set(catalog.providers()) - set(providers))
         if missing:
             raise ValueError(f"no provider adapter for: {', '.join(missing)}")
@@ -97,6 +128,9 @@ class Engine:
         self.config_version = config_version(policy, catalog)
         self.traces: list[Trace] = []
         self._seen: set[str] = set()
+        self._lock = threading.Lock()  # the seen ids and the trace list
+        self._on_trace = on_trace
+        self._keep_traces = keep_traces
 
     # --- public --------------------------------------------------------------------------------------------
 
@@ -104,25 +138,49 @@ class Engine:
         self, raw: Mapping[str, Any], *, arrival_ms: int | None = None, fake_output_tokens: int | None = None
     ) -> Trace:
         """Validate a raw request first. A malformed one ends ``bad_request`` with no attempts."""
-        try:
-            request = Request.model_validate(raw)
-        except ValidationError:
-            self._arrive(arrival_ms)
-            run = _Run(
-                request_id=_text(raw.get("request_id")),
-                team=_text(raw.get("team")),
-                app=_text(raw.get("app")),
-                use_case=_text(raw.get("use_case")),
-                task_class=_text(raw.get("task_class")),
-                data_tags=(),
-                arrived_ms=self.clock.now_ms(),
-            )
-            return self._finish(run, Status.BAD_REQUEST)
-        return self.handle(request, arrival_ms=arrival_ms, fake_output_tokens=fake_output_tokens)
+        return self.serve_raw(raw, arrival_ms=arrival_ms, fake_output_tokens=fake_output_tokens).trace
 
     def handle(
         self, request: Request, *, arrival_ms: int | None = None, fake_output_tokens: int | None = None
     ) -> Trace:
+        return self.serve(request, arrival_ms=arrival_ms, fake_output_tokens=fake_output_tokens).trace
+
+    def serve_raw(
+        self, raw: Mapping[str, Any], *, arrival_ms: int | None = None, fake_output_tokens: int | None = None
+    ) -> Served:
+        """``handle_raw`` that also returns the answer text and the serving model (Phase 2)."""
+        try:
+            request = Request.model_validate(raw)
+        except ValidationError:
+            self._arrive(arrival_ms)
+            return self._reject(raw)
+        return self.serve(request, arrival_ms=arrival_ms, fake_output_tokens=fake_output_tokens)
+
+    def reject(self, raw: Mapping[str, Any]) -> Served:
+        """End a request the HTTP mapper could not build as ``bad_request``: one trace, no attempts.
+
+        Text fields are copied from ``raw`` when they are strings, else left ``""`` (D-041). The request id
+        is not marked as seen, as for any request that fails validation.
+        """
+        return self._reject(raw)
+
+    def _reject(self, raw: Mapping[str, Any]) -> Served:
+        run = _Run(
+            request_id=_text(raw.get("request_id")),
+            team=_text(raw.get("team")),
+            app=_text(raw.get("app")),
+            use_case=_text(raw.get("use_case")),
+            task_class=_text(raw.get("task_class")),
+            data_tags=(),
+            arrived_ms=self.clock.now_ms(),
+            model_hint=_hint(raw.get("model_hint")),
+        )
+        return self._served(run, Status.BAD_REQUEST)
+
+    def serve(
+        self, request: Request, *, arrival_ms: int | None = None, fake_output_tokens: int | None = None
+    ) -> Served:
+        """``handle`` that also returns the answer text and the serving model (Phase 2)."""
         self._arrive(arrival_ms)
         run = _Run(
             request_id=request.request_id,
@@ -132,22 +190,24 @@ class Engine:
             task_class=request.task_class,
             data_tags=request.data_tags,
             arrived_ms=self.clock.now_ms(),
+            model_hint=request.model_hint,
         )
         # 0. validation
         unknown_tags = set(request.data_tags) - set(self.catalog.known_tags)
-        duplicate = request.request_id in self._seen
-        self._seen.add(request.request_id)
+        with self._lock:
+            duplicate = request.request_id in self._seen
+            self._seen.add(request.request_id)
         if duplicate or unknown_tags:
-            return self._finish(run, Status.BAD_REQUEST)
+            return self._served(run, Status.BAD_REQUEST)
         # 1. team lookup
         team = self.teams.get(request.team)
         if team is None:
-            return self._finish(run, Status.UNKNOWN_TEAM)
+            return self._served(run, Status.UNKNOWN_TEAM)
         # 2. route
         decision = route(request, self.policy, self.catalog)
         run.route = decision
         if not decision.chain:
-            return self._finish(run, Status.NO_ROUTE)
+            return self._served(run, Status.NO_ROUTE)
         rule = next(r for r in self.policy.rules if r.id == decision.rule_id)
         # 3. cache
         key = cache_key(
@@ -162,7 +222,7 @@ class Engine:
             if hit is not None:
                 run.cache = CacheStatus.HIT
                 run.avoided_micro = hit.cost_micro
-                return self._finish(run, Status.OK)
+                return self._served(run, Status.OK, hit.text, hit.model)
             run.cache = CacheStatus.MISS
         # 4. attempt loop
         status, served, text = self._attempt_loop(run, request, rule, team, decision, fake_output_tokens, key)
@@ -185,7 +245,9 @@ class Engine:
                 team.cache,
             )
         # 6. trace
-        return self._finish(run, status)
+        if status is Status.OK and served is not None:
+            return self._served(run, status, text, served.id)
+        return self._served(run, status)
 
     # --- internals -----------------------------------------------------------------------------------------
 
@@ -213,8 +275,7 @@ class Engine:
             return PER_REQUEST_RETRY_LIMIT
         if breaker.state is not BreakerState.CLOSED:
             return BREAKER_OPEN
-        if not self.health.retry_budget(provider).can_retry(now):
-            return RETRY_BUDGET_EXHAUSTED
+        # The retry budget is checked last, by an atomic take in the attempt loop (Phase 2, X15).
         return None
 
     def _attempt_loop(
@@ -237,8 +298,17 @@ class Engine:
         touched: set[str] = set()  # models attempted or skipped by their breaker
         in_downgrade = False
         downgrade_attempted = False
+        granted: tuple[str, int] | None = None  # (provider, start_ts) of a retry granted but not yet started
+
+        def give_back() -> None:
+            nonlocal granted
+            if granted is not None:
+                self.health.retry_budget(granted[0]).give_back(granted[1])
+                granted = None
+
         while index < len(chain):
             if len(run.attempts) >= settings.max_attempts:
+                give_back()
                 return Status.FAILED_EXHAUSTED, None, ""
             model = chain[index]
             provider = model.provider
@@ -248,6 +318,7 @@ class Engine:
             if allow.change == PROBE:
                 self._event(run, PROBE, provider)
             if not allow.allowed:
+                give_back()
                 self._event(run, "breaker_open_skip", model.id, provider=provider)
                 touched.add(model.id)
                 index += 1
@@ -258,6 +329,7 @@ class Engine:
                 request.team, request.request_id, attempt_no, worst_case(request, model), now, budget
             )
             if not reserved.accepted or reserved.entry is None:
+                give_back()
                 breaker.cancel(is_probe=allow.is_probe)
                 self._event(
                     run,
@@ -290,7 +362,8 @@ class Engine:
                 first_seen.add(provider)
                 retry_budget.note_first_attempt(now)
             elif is_retry:
-                retry_budget.note_retry(now)
+                # Recorded when it was granted (RetryBudget.take); the retry has now started.
+                granted = None
                 retries_on[provider] = retries_on.get(provider, 0) + 1
             try:
                 result = self.providers[provider].call(
@@ -309,7 +382,8 @@ class Engine:
                 )
                 breaker.cancel(is_probe=allow.is_probe)
                 raise
-            self.clock.advance(result.latency_ms)
+            # Finish at start plus latency: with one request at a time this is ``advance(latency)``.
+            self.clock.advance_to(now + result.latency_ms)
             finished = self.clock.now_ms()
             cost = cost_micro(
                 result.input_tokens,
@@ -352,9 +426,13 @@ class Engine:
                 run, breaker.record(result.outcome, finished, is_probe=allow.is_probe), provider
             )
             reason = self._no_retry_reason(run, provider, retries_on, breaker, finished)
+            start_ts = finished + settings.backoff_ms
+            if reason is None and not retry_budget.take(finished, start_ts):
+                reason = RETRY_BUDGET_EXHAUSTED
             if reason is None:
+                granted = (provider, start_ts)
                 self._event(run, "retry", model.id)
-                self.clock.advance(settings.backoff_ms)
+                self.clock.advance_to(start_ts)
                 is_retry = True
                 continue
             self._event(run, "no_retry", model.id, reason=reason)
@@ -365,6 +443,9 @@ class Engine:
         if in_downgrade and not downgrade_attempted:
             return Status.DENIED_BUDGET, None, ""
         return Status.FAILED_EXHAUSTED, None, ""
+
+    def _served(self, run: _Run, status: Status, text: str = "", model: str = "") -> Served:
+        return Served(trace=self._finish(run, status), text=text, model=model)
 
     def _finish(self, run: _Run, status: Status) -> Trace:
         trace = Trace(
@@ -386,6 +467,11 @@ class Engine:
             status=status,
             flags=tuple(sorted(run.flags)),
             cost_micro=sum(a.cost_micro for a in run.attempts),
+            model_hint=run.model_hint,
         )
-        self.traces.append(trace)
+        with self._lock:
+            if self._keep_traces:
+                self.traces.append(trace)
+            if self._on_trace is not None:
+                self._on_trace(trace)
         return trace

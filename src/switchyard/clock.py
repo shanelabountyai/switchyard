@@ -16,6 +16,8 @@ class Clock(Protocol):
 
     def advance(self, ms: int) -> None: ...
 
+    def advance_to(self, target_ms: int) -> None: ...
+
 
 class FakeClock:
     """A clock that only moves when told to. Never goes backwards."""
@@ -38,9 +40,17 @@ class FakeClock:
         with self._lock:
             self._now += ms
 
+    def advance_to(self, target_ms: int) -> None:
+        """Move to ``max(now, target_ms)`` in one locked step. Two calls in flight never add up (PRD 3.2)."""
+        if isinstance(target_ms, bool) or not isinstance(target_ms, int):
+            raise TypeError("target_ms must be an int")
+        with self._lock:
+            if target_ms > self._now:
+                self._now = target_ms
+
 
 class SystemClock:
-    """Real time, for Phase 2. Not used by any Phase 1 test or case."""
+    """Real time, for ``switchyard serve`` (Phase 2). Tests and the golden replay use ``FakeClock``."""
 
     def now_ms(self) -> int:
         return time.time_ns() // 1_000_000
@@ -49,6 +59,12 @@ class SystemClock:
         if ms < 0:
             raise ValueError(f"a clock cannot go backwards (advance {ms})")
         time.sleep(timedelta(milliseconds=ms).total_seconds())
+
+    def advance_to(self, target_ms: int) -> None:
+        """Sleep until ``target_ms``, or return at once if it has passed."""
+        remaining = target_ms - self.now_ms()
+        if remaining > 0:
+            self.advance(remaining)
 
 
 def to_datetime(ms: int) -> datetime:
