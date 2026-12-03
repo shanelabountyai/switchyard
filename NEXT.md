@@ -1,5 +1,12 @@
 # NEXT: Switchyard
 
+## 2026-12-03: CI fix for PR #5 (unattended run)
+
+- Cause: `test_generator_reaches_every_path[outage]` (`tests/invariants/test_generators_reach.py:79`) never reached `bad_request_attempt` in the full suite, because Hypothesis draws local-module literals and `server/mapping.py` shifted the derandomized examples (D-065); the outage profile reached that path only by a rare random window.
+- Fix: `tests/invariants/runs.py` `specs()`: in 1 of 3 outage runs `cedar` answers `bad_request` for the whole run (D-075). No test, assertion or `src/` change.
+- Gate (local): `uv sync --locked` 0; ruff + format 0; mypy 0; `pytest` 574 passed; example report 0.
+- You: decide whether to also take D-065 (a) (turn off the local-constant pool) so `breaker_opened`'s 8% share stops depending on which modules load.
+
 ## 2026-12-02: Phase 2 built (unattended run, branch `phase-2`)
 
 **Phase 2 (HTTP front) is built and tested offline. It is not closed: 19 of 22 exit criteria are met. Open:

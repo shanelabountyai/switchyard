@@ -121,6 +121,12 @@ def specs(draw: st.DrawFn, max_requests: int = 12, outage: bool = False) -> Spec
     openings = {name: draw(st.sampled_from([0, 0, 100]) | st.integers(0, 3_000)) for name in teams}
     outage_provider = draw(st.sampled_from(["alder", "birch"])) if outage else None
     scripts = {p: draw(windows(forced_outage=p == outage_provider)) for p in ("alder", "birch", "cedar")}
+    if outage_provider is not None and draw(st.sampled_from([False, False, True])):
+        # In some outage runs the premium provider answers bad_request for the whole run, so outage runs reach
+        # that path on purpose rather than through a rare random window. cedar is never the outage provider,
+        # so the breaker, retry and fallback paths on alder and birch are left alone (D-075).
+        stop = draw(st.integers(min_value=60_000, max_value=200_000))
+        scripts["cedar"].insert(0, _window({"from_ms": 0, "to_ms": stop, "outcome": "bad_request"}))
     requests = []
     for i in range(draw(st.integers(min_value=1, max_value=max_requests))):
         raw = draw(raw_requests(i))
