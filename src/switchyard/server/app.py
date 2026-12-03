@@ -76,10 +76,9 @@ def _chat(gateway: Gateway, request: Request) -> Response:
         gateway.mark_failed()
         return _json(plain_error("storage_failed", "a ledger or trace line could not be written"), 500)
     except Exception:
-        # A fake adapter raised (D-044): the engine closed the hold and returned the breaker permit. No trace.
-        return _json(
-            plain_error("internal_error", "a fake provider adapter failed; no trace was written"), 500
-        )
+        # The one known cause is a fake adapter that raised (D-044): the engine closed the hold and returned
+        # the breaker permit. Any other exception here is a gateway bug; either way no trace was written.
+        return _json(plain_error("internal_error", "an internal error; no trace was written"), 500)
     trace = served.trace
     headers = {REQUEST_ID_HEADER: trace.request_id} if trace.request_id else None
     return _json(response_body(served, mapped.problem), http_status(trace.status), headers)

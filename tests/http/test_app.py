@@ -343,6 +343,55 @@ def test_any_body_gives_exactly_one_trace(
     assert response.status_code == HTTP_STATUS[gw.engine.traces[0].status]
 
 
+_field = st.one_of(st.none(), st.integers(min_value=-(10**40), max_value=10**40), st.text(max_size=12))
+
+
+@settings(max_examples=250, deadline=None, suppress_health_check=[HealthCheck.too_slow])
+@given(
+    team_name=st.sampled_from(["support", "marketing", "legal", "nobody"]),
+    max_tokens=_field,
+    temperature=st.sampled_from(["0", "0.7", "-1.5", "2", "1e2", '"0"', "null", "1000000000000000000000"]),
+    fake_input=st.none() | st.integers(min_value=0, max_value=10**18 - 1),
+    fake_output=st.none() | st.integers(min_value=0, max_value=10**18 - 1),
+    limits=st.tuples(st.none() | st.integers(0, 10**18 - 1), st.none() | st.integers(0, 10**18 - 1)),
+    tags=st.sampled_from([None, "", "pii", "pii,pii", "restricted", "secret", "pii, restricted"]),
+    content=st.text(max_size=200),
+    model=_field,
+)
+def test_near_valid_requests_give_exactly_one_trace(
+    team_name: str,
+    max_tokens: object,
+    temperature: str,
+    fake_input: int | None,
+    fake_output: int | None,
+    limits: tuple[int | None, int | None],
+    tags: str | None,
+    content: str,
+    model: object,
+) -> None:
+    """X8 for requests that reach the engine: the four headers are present and the body is mostly valid."""
+    extra: list[tuple[str, str]] = []
+    if tags is not None:
+        extra.append((H_DATA_TAGS, tags))
+    for header, value in zip((H_MAX_LATENCY, H_MAX_COST), limits, strict=True):
+        if value is not None:
+            extra.append((header, str(value)))
+    headers, _ = triage(
+        "near", team_name=team_name, fake_input=fake_input, fake_output=fake_output, extra_headers=extra
+    )
+    body: dict[str, Any] = {"messages": [{"role": "user", "content": content}]}
+    if max_tokens is not None:
+        body["max_tokens"] = max_tokens
+    if model is not None:
+        body["model"] = model
+    text = json.dumps(body)[:-1] + ', "temperature": ' + temperature + "}"
+    gw, _ = gateway()
+    response = post(client(gw), (headers, text.encode("utf-8", "surrogatepass")))
+    assert len(gw.engine.traces) == 1
+    assert response.status_code != 500
+    assert response.status_code == HTTP_STATUS[gw.engine.traces[0].status]
+
+
 def _environ_without_content_length(body: bytes) -> dict[str, Any]:
     headers, _ = triage("nolen")
     env = EnvironBuilder(path=CHAT_PATH, method="POST", headers=headers, data=body).get_environ()
