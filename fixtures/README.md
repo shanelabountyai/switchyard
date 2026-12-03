@@ -13,6 +13,7 @@ The data files below were created in Phase 1 from the tables in PRD sections 3 a
 | `catalog/illustrative-catalog.yaml` | The six models in PRD section 3.3: provider, tier, input and output price (µUSD per 1M tokens), declared latency, cleared tags. First line: `# ILLUSTRATIVE. Fictional providers and made-up prices.` |
 | `policy/illustrative-policy.yaml` | The four rules in PRD section 3.4 and the `engine` block in PRD section 3.5 |
 | `cases/cNN-name.yaml` | One golden case each. Fifteen cases cover the thirty worked examples in PRD section 11 |
+| `teams/illustrative-teams.yaml` | Phase 2. Team budgets for `switchyard serve --teams`: `illustrative: true` and the `teams` mapping a case file holds. `support` uses the PRD 6.2 example (soft 8,000, hard 10,000, `deny`, cache on); the others are far from their limits. The tests build their own team configs |
 
 ## Golden cases
 
