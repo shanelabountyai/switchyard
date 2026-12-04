@@ -47,7 +47,7 @@ project by Shane LaBounty, written as a portfolio piece. Read these before doing
 ## Working rules
 
 - `main` gets no direct commits. Work on a branch (`phase-N`), open one **draft** pull request, never force-push.
-  Merge if green (D-047): when every condition there holds, mark it ready and merge it with a merge commit;
+  Merge if green (D-076): when every condition there holds, mark it ready and merge it with a merge commit;
   otherwise leave it for Shane.
 - When a decision is needed and Shane is not there: take the most reasonable option, add the next numbered row
   to `docs/switchyard/DECISIONS.md` (problem, options, decision, how to change it), repeat it in the pull request
@@ -66,6 +66,6 @@ route change on a Yardstick run.
 
 ## Morning pickup (after an overnight cloud run)
 1. Read the run's PR and the top section of `NEXT.md`: what was built, decided and left open, and the gate output.
-2. **Clean, green, no open questions:** nothing to do; merge-if-green handles it (D-047). No need to pull it down.
+2. **Clean, green, no open questions:** nothing to do; merge-if-green handles it (D-076). No need to pull it down.
 3. **Needs judgment, checks failed, or it touches deploy or secrets:** pick it up locally. `git fetch`, check out the PR branch in VS Code, start Claude Code. It reads this file and `NEXT.md`, so it continues on the same branch and PR.
 4. Make the decisions in that local session, not in chat, and record each one in `docs/switchyard/DECISIONS.md` so tonight's run builds on it.
