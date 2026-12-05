@@ -86,8 +86,17 @@ def _compare[K](label: str, ours: dict[K, int], theirs: dict[K, int]) -> list[Di
     ]
 
 
-def reconcile(traces: Sequence[Trace], entries: Sequence[LedgerEntry]) -> list[Difference]:
-    """Every check in PRD 8.2. Assumes nothing is in flight."""
+def reconcile(
+    traces: Sequence[Trace],
+    entries: Sequence[LedgerEntry],
+    *,
+    explained_reserves: frozenset[int] = frozenset(),
+) -> list[Difference]:
+    """Every check in PRD 8.2. Assumes nothing is in flight.
+
+    ``explained_reserves`` (Phase 3, D-086): reserves the caller has explained, which are not reported as
+    ``unclaimed_entry``. The default gives Phase 1's result exactly.
+    """
     diffs = _ledger_integrity(entries)
     by_seq = {e.seq: e for e in entries}
     claimed: set[int] = set()
@@ -140,6 +149,8 @@ def reconcile(traces: Sequence[Trace], entries: Sequence[LedgerEntry]) -> list[D
                 )
     for entry in entries:
         if entry.kind in (EntryKind.RESERVE, EntryKind.SETTLE) and entry.seq not in claimed:
+            if entry.kind is EntryKind.RESERVE and entry.seq in explained_reserves:
+                continue
             diffs.append(Difference("unclaimed_entry", f"seq {entry.seq} ({entry.kind}) is in no trace"))
     # Per request, per team and period, per team and day (by accounting time: the reserve's time).
     settle_by_request: dict[str, int] = defaultdict(int)
