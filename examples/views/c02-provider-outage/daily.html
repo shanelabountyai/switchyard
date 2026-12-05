@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily report · Switchyard views</title>
+<style>
+body { font-family: system-ui, sans-serif; line-height: 1.45; margin: 0 auto; padding: 1rem; }
+.skip { position: absolute; left: -10000px; }
+.skip:focus { position: static; }
+.label, .banner { padding: 0.25rem 0.5rem; }
+nav ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 1rem; }
+table { border-collapse: collapse; margin: 0.5rem 0 1.5rem; }
+caption { text-align: left; font-weight: bold; padding: 0.25rem 0; }
+th, td { border: 1px solid; padding: 0.2rem 0.4rem; text-align: left; vertical-align: top; }
+td data, td time { white-space: nowrap; }
+body { color: #1b1b1b; background-color: #ffffff; }
+a { color: #0a4a85; background-color: #ffffff; }
+th a { color: #0a4a85; background-color: #eef1f4; }
+.label { color: #5a3b00; background-color: #fff3d1; }
+.banner { color: #7d1010; background-color: #fdecec; }
+th { color: #1b1b1b; background-color: #eef1f4; }
+caption { color: #1b1b1b; background-color: #ffffff; }
+:focus-visible { outline: 3px solid #a84f00; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<p class="label">Fake providers, illustrative prices. Not deployed.</p>
+<nav aria-label="Pages"><ul><li><a href="index.html">Overview</a></li><li><a href="budgets.html">Budgets</a></li><li><a href="ledger.html">Ledger</a></li><li><a href="breakers.html">Breakers</a></li><li><a href="traces/index.html">Traces</a></li><li><a href="daily.html">Daily report</a></li></ul></nav>
+<main id="main">
+<h1>Daily report</h1>
+<p>Source: <span data-rule="label" data-src="S">c02-provider-outage</span></p>
+<p>Reconcile found no difference between the traces and the ledger.</p>
+<table>
+<caption>Daily cost per team and UTC day</caption>
+<thead><tr><th scope="col">date</th><th scope="col">team</th><th scope="col">requests</th><th scope="col">ok</th><th scope="col">no_route</th><th scope="col">denied_budget</th><th scope="col">failed_exhausted</th><th scope="col">bad_request</th><th scope="col">unknown_team</th><th scope="col">cache hits</th><th scope="col">attempts</th><th scope="col">failed attempts</th><th scope="col">input tokens</th><th scope="col">output tokens</th><th scope="col">cost µUSD</th><th scope="col">cost USD</th><th scope="col">avoided µUSD (estimate, not in the ledger)</th><th scope="col">adjustments µUSD</th><th scope="col">requests with reserves above the soft limit</th><th scope="col">requests with reserves above the hard limit</th><th scope="col">downgraded</th><th scope="col">fallback used</th><th scope="col">period-to-date spent µUSD</th><th scope="col">soft limit µUSD</th><th scope="col">hard limit µUSD</th><th scope="col">remaining µUSD</th></tr></thead>
+<tbody>
+<tr><th scope="row"><span data-rule="key:day" data-src="L1 L3 L5 L7 L9 L11 L13 L15 L17 L19 L21 T1 T2 T3 T4 T5 T6">2026-11-02</span></th><td><span data-rule="key:team" data-src="L1 L3 L5 L7 L9 L11 L13 L15 L17 L19 L21 T1 T2 T3 T4 T5 T6">support</span></td><td><data value="6" data-rule="report:requests" data-src="T1 T2 T3 T4 T5 T6">6</data></td><td><data value="6" data-rule="report:ok" data-src="T1 T2 T3 T4 T5 T6">6</data></td><td><data value="0" data-rule="report:no_route" data-src="T1 T2 T3 T4 T5 T6">0</data></td><td><data value="0" data-rule="report:denied_budget" data-src="T1 T2 T3 T4 T5 T6">0</data></td><td><data value="0" data-rule="report:failed_exhausted" data-src="T1 T2 T3 T4 T5 T6">0</data></td><td><data value="0" data-rule="report:bad_request" data-src="T1 T2 T3 T4 T5 T6">0</data></td><td><data value="0" data-rule="report:unknown_team" data-src="T1 T2 T3 T4 T5 T6">0</data></td><td><data value="0" data-rule="report:cache_hits" data-src="T1 T2 T3 T4 T5 T6">0</data></td><td><data value="11" data-rule="report:attempts" data-src="T1.a1 T1.a2 T1.a3 T2.a1 T2.a2 T3.a1 T3.a2 T4.a1 T5.a1 T5.a2 T6.a1">11</data></td><td><data value="5" data-rule="report:failed_attempts" data-src="T1.a1 T1.a2 T1.a3 T2.a1 T2.a2 T3.a1 T3.a2 T4.a1 T5.a1 T5.a2 T6.a1">5</data></td><td><data value="2400" data-rule="report:input_tokens" data-src="T1.a1 T1.a2 T1.a3 T2.a1 T2.a2 T3.a1 T3.a2 T4.a1 T5.a1 T5.a2 T6.a1">2,400</data></td><td><data value="72" data-rule="report:output_tokens" data-src="T1.a1 T1.a2 T1.a3 T2.a1 T2.a2 T3.a1 T3.a2 T4.a1 T5.a1 T5.a2 T6.a1">72</data></td><td><data value="650" data-rule="report:cost_micro" data-src="T1.a1 T1.a2 T1.a3 T2.a1 T2.a2 T3.a1 T3.a2 T4.a1 T5.a1 T5.a2 T6.a1">650</data></td><td><data value="650" data-rule="report:cost_usd" data-src="T1.a1 T1.a2 T1.a3 T2.a1 T2.a2 T3.a1 T3.a2 T4.a1 T5.a1 T5.a2 T6.a1">0.000650</data></td><td><data value="0" data-rule="report:avoided_micro" data-src="T1 T2 T3 T4 T5 T6">0</data></td><td><data value="0" data-rule="report:adjustments_micro" data-src="">0</data></td><td><data value="0" data-rule="report:soft_limit_crossed" data-src="T1 T2 T3 T4 T5 T6">0</data></td><td><data value="0" data-rule="report:over_hard_limit" data-src="T1 T2 T3 T4 T5 T6">0</data></td><td><data value="0" data-rule="report:downgraded" data-src="T1 T2 T3 T4 T5 T6">0</data></td><td><data value="5" data-rule="report:fallback_used" data-src="T1 T2 T3 T4 T5 T6">5</data></td><td><data value="650" data-rule="report:spent_micro" data-src="L2 L4 L6 L8 L10 L12 L14 L16 L18 L20 L22">650</data></td><td><data value="1000000000000" data-rule="report:soft_limit_micro" data-src="K1.soft_limit_micro">1,000,000,000,000</data></td><td><data value="1000000000000" data-rule="report:hard_limit_micro" data-src="K1.hard_limit_micro">1,000,000,000,000</data></td><td><data value="999999999350" data-rule="report:remaining_micro" data-src="K1.hard_limit_micro L2 L4 L6 L8 L10 L12 L14 L16 L18 L20 L22">999,999,999,350</data></td></tr>
+</tbody>
+</table>
+<ul>
+<li>Requests, status counts, cache hits, flag counts and avoided cost are counted on the UTC day the request arrived. Attempts, tokens and cost are counted on the UTC day of each attempt&#x27;s reserve, so a request that arrives before midnight and makes an attempt after it is a request on the first day and a cost on the second.</li>
+<li>Failed attempts count timeout, server_error and rate_limited attempts, not bad_request.</li>
+<li>Flag columns count requests that carried the flag. The soft and hard limit flags are set on reserves, so they describe holds at worst-case cost, not final spend.</li>
+<li>Period-to-date spent is for the UTC calendar month of the row, as of the end of the row&#x27;s day. Remaining is the hard limit minus spent. A team with no config shows blank limits.</li>
+</ul>
+<h2>Unsettled holds and adjustments</h2>
+<h3>Unsettled holds</h3>
+<p>None.</p>
+<h3>Adjustments</h3>
+<p>None.</p>
+</main>
+</body>
+</html>

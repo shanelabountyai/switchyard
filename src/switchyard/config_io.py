@@ -14,7 +14,7 @@ import yaml
 from pydantic import BaseModel, ValidationError
 
 from switchyard.canonical import content_hash
-from switchyard.models import Catalog, RoutingPolicy, TeamConfig
+from switchyard.models import Catalog, Request, RoutingPolicy, TeamConfig
 from switchyard.providers.fake import ScriptWindow
 
 
@@ -123,6 +123,22 @@ def load_scripts_file(path: Path) -> dict[str, tuple[ScriptWindow, ...]]:
             for i, window in enumerate(windows)
         )
     return scripts
+
+
+def load_sample_requests_file(path: Path) -> list[Request]:
+    """Sample requests for ``policy diff`` (Phase 3, D-088): ``illustrative: true`` and a ``requests`` list.
+
+    Each item is validated as a :class:`Request`. A repeated ``request_id`` is a :class:`ConfigError`.
+    """
+    items = _illustrative_file(path, "requests")
+    if not isinstance(items, list) or not items:
+        raise ConfigError(f"{path}: requests must be a non-empty list")
+    requests = [parse_model(Request, item, f"{path}: requests[{i}]") for i, item in enumerate(items)]
+    ids = [r.request_id for r in requests]
+    dupes = sorted({i for i in ids if ids.count(i) > 1})
+    if dupes:
+        raise ConfigError(f"{path}: duplicate request_id {', '.join(dupes)}")
+    return requests
 
 
 def config_version(policy: RoutingPolicy, catalog: Catalog) -> str:

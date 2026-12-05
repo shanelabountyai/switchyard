@@ -25,3 +25,8 @@ jobs:
         run: uv run pytest
       - name: example report is up to date
         run: uv run switchyard report fixtures/cases/c02-provider-outage.yaml -o examples/provider-outage-report.md && git diff --exit-code examples/
+      - name: example views are up to date
+        run: |
+          rm -rf examples/views/c02-provider-outage
+          uv run switchyard views --case fixtures/cases/c02-provider-outage.yaml --out examples/views/c02-provider-outage
+          test -z "$(git status --porcelain examples/)"

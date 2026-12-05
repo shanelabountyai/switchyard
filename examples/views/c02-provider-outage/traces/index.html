@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Traces · Switchyard views</title>
+<style>
+body { font-family: system-ui, sans-serif; line-height: 1.45; margin: 0 auto; padding: 1rem; }
+.skip { position: absolute; left: -10000px; }
+.skip:focus { position: static; }
+.label, .banner { padding: 0.25rem 0.5rem; }
+nav ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 1rem; }
+table { border-collapse: collapse; margin: 0.5rem 0 1.5rem; }
+caption { text-align: left; font-weight: bold; padding: 0.25rem 0; }
+th, td { border: 1px solid; padding: 0.2rem 0.4rem; text-align: left; vertical-align: top; }
+td data, td time { white-space: nowrap; }
+body { color: #1b1b1b; background-color: #ffffff; }
+a { color: #0a4a85; background-color: #ffffff; }
+th a { color: #0a4a85; background-color: #eef1f4; }
+.label { color: #5a3b00; background-color: #fff3d1; }
+.banner { color: #7d1010; background-color: #fdecec; }
+th { color: #1b1b1b; background-color: #eef1f4; }
+caption { color: #1b1b1b; background-color: #ffffff; }
+:focus-visible { outline: 3px solid #a84f00; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<p class="label">Fake providers, illustrative prices. Not deployed.</p>
+<nav aria-label="Pages"><ul><li><a href="../index.html">Overview</a></li><li><a href="../budgets.html">Budgets</a></li><li><a href="../ledger.html">Ledger</a></li><li><a href="../breakers.html">Breakers</a></li><li><a href="../traces/index.html">Traces</a></li><li><a href="../daily.html">Daily report</a></li></ul></nav>
+<main id="main">
+<h1>Traces</h1>
+<p>Source: <span data-rule="label" data-src="S">c02-provider-outage</span></p>
+<p>Reconcile found no difference between the traces and the ledger.</p>
+<table>
+<caption>Every trace in file order</caption>
+<thead><tr><th scope="col">request</th><th scope="col">team</th><th scope="col">status</th><th scope="col">cache</th><th scope="col">cost µUSD</th><th scope="col">attempts</th><th scope="col">arrived</th></tr></thead>
+<tbody>
+<tr><th scope="row"><a href="T000001.html"><span data-rule="field:request_id" data-src="T1">r1</span></a></th><td><span data-rule="field:team" data-src="T1">support</span></td><td><span data-rule="field:status" data-src="T1">ok</span></td><td><span data-rule="field:cache" data-src="T1">bypass_team_opt_out</span></td><td><data value="112" data-rule="field:cost_micro" data-src="T1">112</data></td><td><data value="3" data-rule="count:attempt" data-src="T1.a1 T1.a2 T1.a3">3</data></td><td><time datetime="2026-11-02T09:00:00.000Z" data-rule="field:arrived_ms" data-src="T1">2026-11-02T09:00:00.000Z</time></td></tr>
+<tr><th scope="row"><a href="T000002.html"><span data-rule="field:request_id" data-src="T2">r2</span></a></th><td><span data-rule="field:team" data-src="T2">support</span></td><td><span data-rule="field:status" data-src="T2">ok</span></td><td><span data-rule="field:cache" data-src="T2">bypass_team_opt_out</span></td><td><data value="112" data-rule="field:cost_micro" data-src="T2">112</data></td><td><data value="2" data-rule="count:attempt" data-src="T2.a1 T2.a2">2</data></td><td><time datetime="2026-11-02T09:00:01.000Z" data-rule="field:arrived_ms" data-src="T2">2026-11-02T09:00:01.000Z</time></td></tr>
+<tr><th scope="row"><a href="T000003.html"><span data-rule="field:request_id" data-src="T3">r3</span></a></th><td><span data-rule="field:team" data-src="T3">support</span></td><td><span data-rule="field:status" data-src="T3">ok</span></td><td><span data-rule="field:cache" data-src="T3">bypass_team_opt_out</span></td><td><data value="112" data-rule="field:cost_micro" data-src="T3">112</data></td><td><data value="2" data-rule="count:attempt" data-src="T3.a1 T3.a2">2</data></td><td><time datetime="2026-11-02T09:00:02.000Z" data-rule="field:arrived_ms" data-src="T3">2026-11-02T09:00:02.000Z</time></td></tr>
+<tr><th scope="row"><a href="T000004.html"><span data-rule="field:request_id" data-src="T4">r4</span></a></th><td><span data-rule="field:team" data-src="T4">support</span></td><td><span data-rule="field:status" data-src="T4">ok</span></td><td><span data-rule="field:cache" data-src="T4">bypass_team_opt_out</span></td><td><data value="112" data-rule="field:cost_micro" data-src="T4">112</data></td><td><data value="1" data-rule="count:attempt" data-src="T4.a1">1</data></td><td><time datetime="2026-11-02T09:00:03.000Z" data-rule="field:arrived_ms" data-src="T4">2026-11-02T09:00:03.000Z</time></td></tr>
+<tr><th scope="row"><a href="T000005.html"><span data-rule="field:request_id" data-src="T5">r5</span></a></th><td><span data-rule="field:team" data-src="T5">support</span></td><td><span data-rule="field:status" data-src="T5">ok</span></td><td><span data-rule="field:cache" data-src="T5">bypass_team_opt_out</span></td><td><data value="112" data-rule="field:cost_micro" data-src="T5">112</data></td><td><data value="2" data-rule="count:attempt" data-src="T5.a1 T5.a2">2</data></td><td><time datetime="2026-11-02T09:00:13.000Z" data-rule="field:arrived_ms" data-src="T5">2026-11-02T09:00:13.000Z</time></td></tr>
+<tr><th scope="row"><a href="T000006.html"><span data-rule="field:request_id" data-src="T6">r6</span></a></th><td><span data-rule="field:team" data-src="T6">support</span></td><td><span data-rule="field:status" data-src="T6">ok</span></td><td><span data-rule="field:cache" data-src="T6">bypass_team_opt_out</span></td><td><data value="90" data-rule="field:cost_micro" data-src="T6">90</data></td><td><data value="1" data-rule="count:attempt" data-src="T6.a1">1</data></td><td><time datetime="2026-11-02T09:00:24.000Z" data-rule="field:arrived_ms" data-src="T6">2026-11-02T09:00:24.000Z</time></td></tr>
+</tbody>
+</table>
+</main>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overview · Switchyard views</title>
+<style>
+body { font-family: system-ui, sans-serif; line-height: 1.45; margin: 0 auto; padding: 1rem; }
+.skip { position: absolute; left: -10000px; }
+.skip:focus { position: static; }
+.label, .banner { padding: 0.25rem 0.5rem; }
+nav ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 1rem; }
+table { border-collapse: collapse; margin: 0.5rem 0 1.5rem; }
+caption { text-align: left; font-weight: bold; padding: 0.25rem 0; }
+th, td { border: 1px solid; padding: 0.2rem 0.4rem; text-align: left; vertical-align: top; }
+td data, td time { white-space: nowrap; }
+body { color: #1b1b1b; background-color: #ffffff; }
+a { color: #0a4a85; background-color: #ffffff; }
+th a { color: #0a4a85; background-color: #eef1f4; }
+.label { color: #5a3b00; background-color: #fff3d1; }
+.banner { color: #7d1010; background-color: #fdecec; }
+th { color: #1b1b1b; background-color: #eef1f4; }
+caption { color: #1b1b1b; background-color: #ffffff; }
+:focus-visible { outline: 3px solid #a84f00; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<p class="label">Fake providers, illustrative prices. Not deployed.</p>
+<nav aria-label="Pages"><ul><li><a href="index.html">Overview</a></li><li><a href="budgets.html">Budgets</a></li><li><a href="ledger.html">Ledger</a></li><li><a href="breakers.html">Breakers</a></li><li><a href="traces/index.html">Traces</a></li><li><a href="daily.html">Daily report</a></li></ul></nav>
+<main id="main">
+<h1>Overview</h1>
+<p>Source: <span data-rule="label" data-src="S">c02-provider-outage</span></p>
+<p>Reconcile found no difference between the traces and the ledger.</p>
+<h2>Reconcile</h2>
+<p>No difference.</p>
+<h2>What the run holds</h2>
+<ul>
+<li>Traces: <data value="6" data-rule="count:traces" data-src="T1 T2 T3 T4 T5 T6">6</data></li>
+<li>Ledger lines: <data value="22" data-rule="count:ledger" data-src="L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 L11 L12 L13 L14 L15 L16 L17 L18 L19 L20 L21 L22">22</data></li>
+</ul>
+<h2>Pages</h2>
+<ul>
+<li><a href="budgets.html">Budgets</a>: spend, holds and limits per team and period</li>
+<li><a href="ledger.html">Ledger</a>: every entry in order</li>
+<li><a href="breakers.html">Breakers</a>: breaker state changes recorded on traces</li>
+<li><a href="traces/index.html">Traces</a>: every request, with its route and attempts</li>
+<li><a href="daily.html">Daily report</a>: cost per team and UTC day</li>
+</ul>
+</main>
+</body>
+</html>

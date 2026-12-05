@@ -12,9 +12,11 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
+from typing import Literal
 
 from switchyard.canonical import canonical_json
-from switchyard.clock import day_of
+from switchyard.clock import day_of, format_utc
+from switchyard.exceptions import Section, unsettled_reserve_seqs
 from switchyard.models import (
     DOWNGRADED,
     FALLBACK_USED,
@@ -50,9 +52,16 @@ _COUNTERS = (
 
 
 def daily_rows(
-    traces: Sequence[Trace], entries: Sequence[LedgerEntry], teams: Mapping[str, TeamConfig]
+    traces: Sequence[Trace],
+    entries: Sequence[LedgerEntry],
+    teams: Mapping[str, TeamConfig],
+    *,
+    allow_unsettled: bool = False,
 ) -> list[ReportRow]:
-    differences = reconcile(traces, entries)
+    """``allow_unsettled`` (Phase 3, D-086): a reserve that no trace claims and that an ``unsettled`` release
+    closes is not a difference. It is listed by ``render_exceptions_markdown`` instead."""
+    explained = unsettled_reserve_seqs(traces, entries) if allow_unsettled else frozenset()
+    differences = reconcile(traces, entries, explained_reserves=explained)
     if differences:
         raise ReconcileError(differences)
     by_seq = {e.seq: e for e in entries}
@@ -151,12 +160,32 @@ _MD_COLUMNS: tuple[tuple[str, str], ...] = (
 )
 
 
-def render_markdown(rows: Sequence[ReportRow], title: str = "Daily cost report") -> str:
+def render_markdown(
+    rows: Sequence[ReportRow],
+    title: str = "Daily cost report",
+    *,
+    source: Literal["case", "files"] = "case",
+    unsettled_listed: bool = False,
+) -> str:
+    """The report as Markdown. The defaults keep the Phase 1 bytes (the committed c02 example).
+
+    ``source="files"`` says the numbers come from ledger and trace files, not a golden case run (D-091).
+    ``unsettled_listed`` says the reconcile line excludes the unsettled holds listed below the table (D-096).
+    """
+    origin = (
+        ["Switchyard from a golden case run under a fake clock. Money is integer micro-dollars (µUSD)"]
+        if source == "case"
+        else ["Switchyard from ledger and trace files. Money is integer micro-dollars (µUSD)"]
+    )
+    reconciled = (
+        "- This report ran `reconcile` first and found no difference between the traces and the ledger"
+        + (" other than the unsettled holds listed below." if unsettled_listed else ".")
+    )
     lines = [
         f"# {title}",
         "",
         "Illustrative prices, fake providers. Not deployed. Every number below was computed by",
-        "Switchyard from a golden case run under a fake clock. Money is integer micro-dollars (µUSD)",
+        *origin,
         "unless the column says USD.",
         "",
         "| " + " | ".join(label for _, label in _MD_COLUMNS) + " |",
@@ -184,10 +213,56 @@ def render_markdown(rows: Sequence[ReportRow], title: str = "Daily cost report")
         "- Period-to-date `spent_micro` is for the UTC calendar month of the row, as of the end of the",
         "  row's day.",
         "  `remaining_micro` is `hard_limit_micro - spent_micro`. A team with no config shows blank limits.",
-        "- This report ran `reconcile` first and found no difference between the traces and the ledger.",
+        reconciled,
         "",
     ]
     return "\n".join(lines)
+
+
+def render_exceptions_markdown(section: Section) -> str:
+    """The "Unsettled holds and adjustments" section (PHASE-3-PLAN.md 5.4), or ``""`` when it is empty."""
+    if section.empty:
+        return ""
+    lines = ["## Unsettled holds and adjustments", "", "### Unsettled holds", ""]
+    if section.holds:
+        lines += [
+            "| release seq | released at | reserve seq | reserved at | team | period | request | attempt "
+            "| amount held µUSD | age ms |",
+            "|---:|---|---:|---|---|---|---|---:|---:|---:|",
+        ]
+        for hold in section.holds:
+            lines.append(
+                f"| {hold.release_seq} | {format_utc(hold.release_ts_ms)} | {hold.reserve_seq} "
+                f"| {format_utc(hold.reserve_ts_ms)} | {_cell(hold.team)} | {hold.period} "
+                f"| {_cell(hold.request_id)} | {hold.attempt} | {hold.amount_micro} | {hold.age_ms} |"
+            )
+        lines += [
+            "",
+            "Each hold was released by `sweep` with spend 0 and the flag `unsettled`.",
+            "If the provider did bill, the fix is a manual `adjustment` (PRD 6.1).",
+        ]
+    else:
+        lines.append("None.")
+    lines += ["", "### Adjustments", ""]
+    if section.adjustments:
+        lines += [
+            "| seq | at | team | period | amount µUSD | memo |",
+            "|---:|---|---|---|---:|---|",
+        ]
+        for adj in section.adjustments:
+            lines.append(
+                f"| {adj.seq} | {format_utc(adj.ts_ms)} | {_cell(adj.team)} | {adj.period} "
+                f"| {adj.amount_micro} | {_cell(adj.memo)} |"
+            )
+    else:
+        lines.append("None.")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def _cell(text: str) -> str:
+    """Keep a name or memo inside its Markdown table cell."""
+    return text.replace("\\", "\\\\").replace("|", "\\|").replace("\n", " ").replace("\r", " ")
 
 
 def render_json(rows: Sequence[ReportRow]) -> str:
