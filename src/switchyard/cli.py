@@ -1,7 +1,7 @@
-"""``switchyard replay | explain | report`` over a golden case file, and ``switchyard serve`` (Phase 2).
+"""``switchyard replay | explain | report`` over a golden case file, ``switchyard serve`` (Phase 2), and
+``switchyard views | sweep | policy diff`` (Phase 3).
 
-``replay``, ``explain`` and ``report`` do not import the HTTP library: ``serve`` imports it inside its own
-function. Exit 2 on bad input.
+Only ``serve`` imports the HTTP library, inside its own function. Exit 2 on bad input.
 """
 
 from __future__ import annotations
@@ -12,10 +12,12 @@ from typing import Annotated
 import typer
 
 from switchyard.cases import CaseError, CaseResult, load_case, run_case
-from switchyard.clock import format_utc
-from switchyard.config_io import ConfigError
+from switchyard.clock import format_utc, parse_utc
+from switchyard.config_io import ConfigError, load_policy
+from switchyard.labels import LABEL
 from switchyard.money import format_usd
 from switchyard.report import render_json, render_markdown
+from switchyard.sweep import SweepError, sweep_file
 from switchyard.trace import to_jsonl
 
 app = typer.Typer(
@@ -162,3 +164,34 @@ def serve(
         say=typer.echo,
     )
     raise typer.Exit(code)
+
+
+@app.command()
+def sweep(
+    ledger: Annotated[Path, typer.Option(help="A canonical ledger.jsonl (as switchyard serve writes it).")],
+    policy: Annotated[Path, typer.Option(help="The policy file; its engine.reservation_ttl_ms is the TTL.")],
+    now: Annotated[str, typer.Option(help="The sweep time, UTC, e.g. 2026-12-01T00:00:00.000Z.")],
+    out: Annotated[Path, typer.Option(help="The new ledger file; must not exist.")],
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Print what would be released; write nothing.")
+    ] = False,
+) -> None:
+    """Release holds at least reservation_ttl_ms old into a new file, flagged unsettled (D-087)."""
+    try:
+        now_ms = parse_utc(now)
+        ttl = load_policy(policy).engine.reservation_ttl_ms
+        released = sweep_file(ledger, out, now_ms, ttl, dry_run=dry_run)
+    except (ConfigError, SweepError, OSError, ValueError) as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(2) from None
+    typer.echo(LABEL)
+    for entry in released:
+        typer.echo(
+            f"released seq {entry.seq}: reserve seq {entry.ref_seq} ({entry.team} {entry.period}, "
+            f"request {entry.request_id} attempt {entry.attempt}) at {format_utc(entry.ts_ms)}, "
+            "flag unsettled"
+        )
+    if dry_run:
+        typer.echo(f"dry run: {len(released)} hold(s) would be released; nothing written")
+    else:
+        typer.echo(f"{len(released)} hold(s) released; wrote {out}")
