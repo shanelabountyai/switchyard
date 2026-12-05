@@ -1,0 +1,188 @@
+Fake providers, illustrative prices. Not deployed.
+
+Switchyard demo: four beats, each an existing golden case or fixture, run in process under a fake
+clock. Amounts are µUSD (1 USD = 1,000,000 µUSD). Times are ms after the case start.
+
+== Beat 1 of 4: a provider outage (c02-provider-outage) ==
+  alder answers server_error for every call that starts in the first 20 seconds. Team support sends
+  the same triage request six times. Chain: alder-small, then birch-small.
+  r1 (trace line 1) arrived t=0 ms: ok, cache bypass_team_opt_out, cost 112 µUSD, flags fallback_used
+      t=0: attempt 1 alder-small server_error (t=0..50 ms), reserved 120, cost 0, ledger seq 1 and 2
+      t=50: retry alder-small after the backoff
+      t=250: attempt 2 alder-small server_error (t=250..300 ms), reserved 120, cost 0, ledger seq 3 and 4
+      t=300: no retry (per_request_retry_limit)
+      t=300: attempt 3 birch-small ok (t=300..600 ms), reserved 150, cost 112, ledger seq 5 and 6
+      page: demo-output/c02-provider-outage/views/traces/T000001.html
+  r2 (trace line 2) arrived t=1000 ms: ok, cache bypass_team_opt_out, cost 112 µUSD, flags fallback_used
+      t=1000: attempt 1 alder-small server_error (t=1000..1050 ms), reserved 120, cost 0, ledger seq 7 and 8
+      t=1050: no retry (retry_budget_exhausted)
+      t=1050: attempt 2 birch-small ok (t=1050..1350 ms), reserved 150, cost 112, ledger seq 9 and 10
+      page: demo-output/c02-provider-outage/views/traces/T000002.html
+  r3 (trace line 3) arrived t=2000 ms: ok, cache bypass_team_opt_out, cost 112 µUSD, flags fallback_used
+      t=2000: attempt 1 alder-small server_error (t=2000..2050 ms), reserved 120, cost 0, ledger seq 11 and 12
+      t=2050: alder breaker OPENS
+      t=2050: no retry (breaker_open)
+      t=2050: attempt 2 birch-small ok (t=2050..2350 ms), reserved 150, cost 112, ledger seq 13 and 14
+      page: demo-output/c02-provider-outage/views/traces/T000003.html
+  r4 (trace line 4) arrived t=3000 ms: ok, cache bypass_team_opt_out, cost 112 µUSD, flags fallback_used
+      t=3000: skip alder-small: alder breaker is open, no attempt, no ledger entry
+      t=3000: attempt 1 birch-small ok (t=3000..3300 ms), reserved 150, cost 112, ledger seq 15 and 16
+      page: demo-output/c02-provider-outage/views/traces/T000004.html
+  r5 (trace line 5) arrived t=13000 ms: ok, cache bypass_team_opt_out, cost 112 µUSD, flags fallback_used
+      t=13000: alder breaker half-open: one probe allowed
+      t=13000: attempt 1 alder-small server_error (t=13000..13050 ms), reserved 120, cost 0, ledger seq 17 and 18
+      t=13050: alder breaker OPENS
+      t=13050: no retry (breaker_open)
+      t=13050: attempt 2 birch-small ok (t=13050..13350 ms), reserved 150, cost 112, ledger seq 19 and 20
+      page: demo-output/c02-provider-outage/views/traces/T000005.html
+  r6 (trace line 6) arrived t=24000 ms: ok, cache bypass_team_opt_out, cost 90 µUSD, flags -
+      t=24000: alder breaker half-open: one probe allowed
+      t=24000: attempt 1 alder-small ok (t=24000..24400 ms), reserved 120, cost 90, ledger seq 21 and 22
+      t=24400: alder breaker CLOSES
+      page: demo-output/c02-provider-outage/views/traces/T000006.html
+  totals: 6 request(s), 11 attempt(s) (5 failed), cost 650 µUSD (0.000650 USD, illustrative); ledger entries: 22
+  support 2026-11: spent 650 µUSD, held 0
+  breakers at the end: alder closed, birch closed
+  reconcile: traces add up exactly to the ledger (no differences)
+  golden expectations: all matched (WE-06, WE-07, WE-08, WE-09, WE-10, WE-11, WE-30)
+  files: demo-output/c02-provider-outage/ledger.jsonl (line n is seq n), demo-output/c02-provider-outage/traces.jsonl (line n is trace n),
+         demo-output/c02-provider-outage/views/ (index, budgets, ledger, breakers, traces, daily pages)
+  breaker timeline (from trace events):
+    t=2050: breaker_opened alder (trace line 3, demo-output/c02-provider-outage/views/traces/T000003.html)
+    t=3000: breaker_open_skip alder-small (trace line 4, demo-output/c02-provider-outage/views/traces/T000004.html)
+    t=13000: probe alder (trace line 5, demo-output/c02-provider-outage/views/traces/T000005.html)
+    t=13050: breaker_opened alder (trace line 5, demo-output/c02-provider-outage/views/traces/T000005.html)
+    t=24000: probe alder (trace line 6, demo-output/c02-provider-outage/views/traces/T000006.html)
+    t=24400: breaker_closed alder (trace line 6, demo-output/c02-provider-outage/views/traces/T000006.html)
+  why it matters: the 5 requests sent during the outage made 5 calls to alder; retrying each once would have made 10 (PRD section 5.5).
+
+== Beat 2 of 4: a budget limit (five cases: soft limit, deny, downgrade, downgrade refused, allow_with_flag) ==
+
+  -- c04-budget-soft-limit: soft limit: the reserve crosses it, so it is flagged, never blocked
+  team support: soft 8000, hard 10000, overage deny (µUSD per month, illustrative)
+  opening balance for support: 7900 µUSD already spent
+  r1 (trace line 1) arrived t=0 ms: ok, cache bypass_team_opt_out, cost 90 µUSD, flags soft_limit_crossed
+      t=0: attempt 1 alder-small ok (t=0..400 ms), reserved 120, cost 90, ledger seq 2 and 3
+      page: demo-output/c04-budget-soft-limit/views/traces/T000001.html
+  totals: 1 request(s), 1 attempt(s) (0 failed), cost 90 µUSD (0.000090 USD, illustrative); ledger entries: 3
+  support 2026-11: spent 7990 µUSD, held 0
+  breakers at the end: alder closed
+  reconcile: traces add up exactly to the ledger (no differences)
+  golden expectations: all matched (WE-14)
+  files: demo-output/c04-budget-soft-limit/ledger.jsonl (line n is seq n), demo-output/c04-budget-soft-limit/traces.jsonl (line n is trace n),
+         demo-output/c04-budget-soft-limit/views/ (index, budgets, ledger, breakers, traces, daily pages)
+
+  -- c05-budget-hard-deny: overage deny: the reserve would pass the hard limit, so the request is refused
+  team support: soft 8000, hard 10000, overage deny (µUSD per month, illustrative)
+  opening balance for support: 9950 µUSD already spent
+  r1 (trace line 1) arrived t=0 ms: denied_budget, cache bypass_team_opt_out, cost 0 µUSD, flags -
+      t=0: budget refused alder-small: reserve 120 on top of spent 9950 + held 0 is over the ceiling 10000; no ledger entry
+      page: demo-output/c05-budget-hard-deny/views/traces/T000001.html
+  totals: 1 request(s), 0 attempt(s) (0 failed), cost 0 µUSD (0.000000 USD, illustrative); ledger entries: 1
+  support 2026-11: spent 9950 µUSD, held 0
+  breakers at the end: alder closed
+  reconcile: traces add up exactly to the ledger (no differences)
+  golden expectations: all matched (WE-15)
+  files: demo-output/c05-budget-hard-deny/ledger.jsonl (line n is seq n), demo-output/c05-budget-hard-deny/traces.jsonl (line n is trace n),
+         demo-output/c05-budget-hard-deny/views/ (index, budgets, ledger, breakers, traces, daily pages)
+
+  -- c08-budget-downgrade: overage downgrade: the standard-tier reserve is refused; a cheaper tier serves
+  team support: soft 8000, hard 10000, overage downgrade (µUSD per month, illustrative)
+  opening balance for support: 9000 µUSD already spent
+  r1 (trace line 1) arrived t=0 ms: ok, cache miss, cost 440 µUSD, flags downgraded,soft_limit_crossed
+      t=0: budget refused alder-medium: reserve 4800 on top of spent 9000 + held 0 is over the ceiling 10000; no ledger entry
+      t=0: downgrade chain [alder-small, birch-small]
+      t=0: attempt 1 alder-small ok (t=0..400 ms), reserved 480, cost 440, ledger seq 2 and 3
+      page: demo-output/c08-budget-downgrade/views/traces/T000001.html
+  totals: 1 request(s), 1 attempt(s) (0 failed), cost 440 µUSD (0.000440 USD, illustrative); ledger entries: 3
+  support 2026-11: spent 9440 µUSD, held 0
+  breakers at the end: alder closed
+  reconcile: traces add up exactly to the ledger (no differences)
+  golden expectations: all matched (WE-18)
+  files: demo-output/c08-budget-downgrade/ledger.jsonl (line n is seq n), demo-output/c08-budget-downgrade/traces.jsonl (line n is trace n),
+         demo-output/c08-budget-downgrade/views/ (index, budgets, ledger, breakers, traces, daily pages)
+
+  -- c09-budget-downgrade-denied: overage downgrade: no tier fits under the hard limit, so it is refused
+  team support: soft 8000, hard 10000, overage downgrade (µUSD per month, illustrative)
+  opening balance for support: 9700 µUSD already spent
+  r1 (trace line 1) arrived t=0 ms: denied_budget, cache bypass_team_opt_out, cost 0 µUSD, flags -
+      t=0: budget refused alder-medium: reserve 4800 on top of spent 9700 + held 0 is over the ceiling 10000; no ledger entry
+      t=0: downgrade chain [alder-small, birch-small]
+      t=0: budget refused alder-small: reserve 480 on top of spent 9700 + held 0 is over the ceiling 10000; no ledger entry
+      t=0: budget refused birch-small: reserve 600 on top of spent 9700 + held 0 is over the ceiling 10000; no ledger entry
+      page: demo-output/c09-budget-downgrade-denied/views/traces/T000001.html
+  totals: 1 request(s), 0 attempt(s) (0 failed), cost 0 µUSD (0.000000 USD, illustrative); ledger entries: 1
+  support 2026-11: spent 9700 µUSD, held 0
+  breakers at the end: alder closed, birch closed
+  reconcile: traces add up exactly to the ledger (no differences)
+  golden expectations: all matched (WE-19)
+  files: demo-output/c09-budget-downgrade-denied/ledger.jsonl (line n is seq n), demo-output/c09-budget-downgrade-denied/traces.jsonl (line n is trace n),
+         demo-output/c09-budget-downgrade-denied/views/ (index, budgets, ledger, breakers, traces, daily pages)
+
+  -- c10-budget-allow-flag: overage allow_with_flag: over the hard limit up to the cap, refused above it
+  team research: soft 8000, hard 10000, overage allow_with_flag, cap 2000 (µUSD per month, illustrative)
+  opening balance for research: 9950 µUSD already spent
+  r1 (trace line 1) arrived t=0 ms: ok, cache bypass_team_opt_out, cost 320 µUSD, flags over_hard_limit,soft_limit_crossed
+      t=0: attempt 1 alder-small ok (t=0..400 ms), reserved 360, cost 320, ledger seq 2 and 3
+      page: demo-output/c10-budget-allow-flag/views/traces/T000001.html
+  r2 (trace line 2) arrived t=1000 ms: denied_budget, cache bypass_team_opt_out, cost 0 µUSD, flags -
+      t=1000: budget refused alder-small: reserve 1760 on top of spent 10270 + held 0 is over the ceiling 12000; no ledger entry
+      page: demo-output/c10-budget-allow-flag/views/traces/T000002.html
+  totals: 2 request(s), 1 attempt(s) (0 failed), cost 320 µUSD (0.000320 USD, illustrative); ledger entries: 3
+  research 2026-11: spent 10270 µUSD, held 0
+  breakers at the end: alder closed
+  reconcile: traces add up exactly to the ledger (no differences)
+  golden expectations: all matched (WE-20, WE-21)
+  files: demo-output/c10-budget-allow-flag/ledger.jsonl (line n is seq n), demo-output/c10-budget-allow-flag/traces.jsonl (line n is trace n),
+         demo-output/c10-budget-allow-flag/views/ (index, budgets, ledger, breakers, traces, daily pages)
+
+== Beat 3 of 4: an exact cache hit (c13-cache-exact) ==
+  Team research sends the same request four times; cache on, TTL 60000 ms. The second copy has
+  two trailing spaces, which normalization removes, so the key is the same.
+  r1 (trace line 1) arrived t=0 ms: ok, cache miss, cost 320 µUSD, flags -
+      t=0: attempt 1 alder-small ok (t=0..400 ms), reserved 360, cost 320, ledger seq 1 and 2
+      page: demo-output/c13-cache-exact/views/traces/T000001.html
+  r2 (trace line 2) arrived t=5000 ms: ok, cache hit, cost 0 µUSD, flags -
+      served from cache: no attempt, no ledger entry, avoided 320 µUSD
+      page: demo-output/c13-cache-exact/views/traces/T000002.html
+  r3 (trace line 3) arrived t=60399 ms: ok, cache hit, cost 0 µUSD, flags -
+      served from cache: no attempt, no ledger entry, avoided 320 µUSD
+      page: demo-output/c13-cache-exact/views/traces/T000003.html
+  r4 (trace line 4) arrived t=60400 ms: ok, cache miss, cost 320 µUSD, flags -
+      t=60400: attempt 1 alder-small ok (t=60400..60800 ms), reserved 360, cost 320, ledger seq 3 and 4
+      page: demo-output/c13-cache-exact/views/traces/T000004.html
+  totals: 4 request(s), 2 attempt(s) (0 failed), cost 640 µUSD (0.000640 USD, illustrative); ledger entries: 4
+  research 2026-11: spent 640 µUSD, held 0
+  breakers at the end: alder closed
+  reconcile: traces add up exactly to the ledger (no differences)
+  golden expectations: all matched (WE-24, WE-25, WE-26, WE-27)
+  files: demo-output/c13-cache-exact/ledger.jsonl (line n is seq n), demo-output/c13-cache-exact/traces.jsonl (line n is trace n),
+         demo-output/c13-cache-exact/views/ (index, budgets, ledger, breakers, traces, daily pages)
+  cache entries at the end: research 1
+
+== Beat 4 of 4: a route change (switchyard policy diff) ==
+  OLD fixtures/policy/illustrative-policy.yaml
+  NEW fixtures/policy-diff/illustrative-policy-cheaper.yaml
+  samples fixtures/policy-diff/illustrative-requests.yaml
+  The only change: rule support-reply lists tiers [economy, standard], not [standard, premium].
+  rules changed: support-reply
+  PD-01 (CHANGED) rule support-reply -> support-reply: planned alder-medium -> alder-small
+      worst case of one attempt 18000 -> 1800 µUSD (change -16200, illustrative)
+      chain [alder-medium] -> [alder-small, birch-small, alder-medium]
+  PD-02 (unchanged) rule support-triage -> support-triage: planned alder-small -> alder-small
+      worst case of one attempt 120 -> 120 µUSD (change 0, illustrative)
+      chain [alder-small, birch-small] -> [alder-small, birch-small]
+  config_version sha256:8162d211b7cbfb1fbd51021547819ad895fd82f841a9d212fe7900ce83e27f46
+              -> sha256:03a6e925b9f7ad84108c5910afd8cd4f38ead2333e60b2d2e2bdd6667ae204bf (every cache entry stops matching)
+  As a CI step, `switchyard policy diff` exits 1 here: a sample's route changed, so a person looks.
+  It says nothing about answer quality; the Yardstick gate in PRD section 9 is a design, not built.
+  files: demo-output/policy-diff/policy-diff.md, demo-output/policy-diff/policy-diff.json
+
+== Summary ==
+  outage: ok
+  budget limit: ok
+  cache hit: ok
+  route change: ok
+  4 of 4 beats ok; 74 files written under demo-output
+  open demo-output/c02-provider-outage/views/index.html in a browser to start; no network
+  is needed. Fake providers, illustrative prices. Not deployed.
