@@ -5,6 +5,7 @@ Exit criteria Y12, Y13, Y15, Y17 and Y18. Everything is illustrative and runs on
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from typer.testing import CliRunner
@@ -64,3 +65,49 @@ def test_sweep_cli_bad_input_exits_2(tmp_path: Path) -> None:
     missing = ["sweep", "--ledger", str(tmp_path / "none.jsonl"), "--policy", POLICY, "--out", str(out)]
     assert runner.invoke(app, [*missing, "--now", _iso(T0 + TTL)]).exit_code == 2
     assert not out.exists()
+
+
+# --- policy diff (Y12, Y17) --------------------------------------------------------------------------------
+
+CATALOG = str(FIXTURES / "catalog" / "illustrative-catalog.yaml")
+CHEAPER = str(FIXTURES / "policy-diff" / "illustrative-policy-cheaper.yaml")
+REQUESTS = str(FIXTURES / "policy-diff" / "illustrative-requests.yaml")
+
+
+def _policy_diff(old: str, new: str, *extra: str) -> tuple[int, str]:
+    result = runner.invoke(
+        app, ["policy", "diff", old, new, "--catalog", CATALOG, "--requests", REQUESTS, *extra]
+    )
+    return result.exit_code, result.output
+
+
+def test_policy_diff_exits_1_on_a_changed_sample(tmp_path: Path) -> None:
+    out = tmp_path / "diff.json"
+    code, text = _policy_diff(POLICY, CHEAPER, "--json", str(out))
+    assert code == 1, text
+    assert text.splitlines()[0] == LABEL
+    assert "| PD-01 | yes | support-reply | support-reply | [alder-medium] |" in text
+    assert "| alder-medium | alder-small | 18000 | 1800 | -16200 | 60000 | 60000 |" in text
+    assert "| PD-02 | no | support-triage | support-triage |" in text
+    data = json.loads(out.read_text(encoding="utf-8"))
+    assert data["label"] == LABEL
+    assert [s["changed"] for s in data["samples"]] == [True, False]
+
+
+def test_policy_diff_exits_0_against_itself_and_is_byte_identical(tmp_path: Path) -> None:
+    first = _policy_diff(POLICY, POLICY, "--json", str(tmp_path / "a.json"))
+    second = _policy_diff(POLICY, POLICY, "--json", str(tmp_path / "b.json"))
+    assert first[0] == 0 and first == second
+    assert (tmp_path / "a.json").read_bytes() == (tmp_path / "b.json").read_bytes()
+    assert _policy_diff(POLICY, CHEAPER) == _policy_diff(POLICY, CHEAPER)
+
+
+def test_policy_diff_bad_input_exits_2(tmp_path: Path) -> None:
+    assert _policy_diff(POLICY, str(tmp_path / "missing.yaml"))[0] == 2
+    bad = tmp_path / "bad.yaml"
+    bad.write_text("illustrative: true\nrules: []\n", encoding="utf-8")
+    assert _policy_diff(POLICY, str(bad))[0] == 2
+    result = runner.invoke(
+        app, ["policy", "diff", POLICY, CHEAPER, "--catalog", CATALOG, "--requests", str(bad)]
+    )
+    assert result.exit_code == 2

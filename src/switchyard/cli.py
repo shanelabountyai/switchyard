@@ -13,9 +13,12 @@ import typer
 
 from switchyard.cases import CaseError, CaseResult, load_case, run_case
 from switchyard.clock import format_utc, parse_utc
-from switchyard.config_io import ConfigError, load_policy
+from switchyard.config_io import ConfigError, load_catalog, load_policy, load_sample_requests_file
 from switchyard.labels import LABEL
 from switchyard.money import format_usd
+from switchyard.policy_diff import policy_diff
+from switchyard.policy_diff import render_markdown as render_policy_diff
+from switchyard.policy_diff import to_json as policy_diff_json
 from switchyard.report import render_json, render_markdown
 from switchyard.sweep import SweepError, sweep_file
 from switchyard.trace import to_jsonl
@@ -25,6 +28,9 @@ app = typer.Typer(
     no_args_is_help=True,
     add_completion=False,
 )
+
+policy_app = typer.Typer(help="Routing policy tools.", no_args_is_help=True, add_completion=False)
+app.add_typer(policy_app, name="policy")
 
 CasePath = Annotated[Path, typer.Argument(help="A case file under fixtures/cases/.")]
 
@@ -195,3 +201,26 @@ def sweep(
         typer.echo(f"dry run: {len(released)} hold(s) would be released; nothing written")
     else:
         typer.echo(f"{len(released)} hold(s) released; wrote {out}")
+
+
+@policy_app.command("diff")
+def policy_diff_command(
+    old: Annotated[Path, typer.Argument(help="The current policy file.")],
+    new: Annotated[Path, typer.Argument(help="The proposed policy file.")],
+    catalog: Annotated[Path, typer.Option(help="The illustrative catalog, used for both policies.")],
+    requests: Annotated[Path, typer.Option(help="Sample requests: illustrative: true and a requests list.")],
+    json_path: Annotated[Path | None, typer.Option("--json", help="Also write canonical JSON here.")] = None,
+) -> None:
+    """Route each sample under OLD and NEW. Exit 1 if any sample's rule or chain changes, 0 if none, 2 on bad
+    input (D-088)."""
+    try:
+        diff = policy_diff(
+            load_policy(old), load_policy(new), load_catalog(catalog), load_sample_requests_file(requests)
+        )
+        if json_path is not None:
+            json_path.write_text(policy_diff_json(diff), encoding="utf-8")
+    except (ConfigError, OSError) as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(2) from None
+    typer.echo(render_policy_diff(diff), nl=False)
+    raise typer.Exit(1 if diff.any_changed else 0)

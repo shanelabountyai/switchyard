@@ -1,0 +1,22 @@
+# ILLUSTRATIVE sample requests for `switchyard policy diff` (PHASE-3-PLAN.md section 7, D-088).
+# PD-01 is the WE-03 request; PD-02 is the WE-01 triage request. Token counts are made up.
+illustrative: true
+requests:
+  - request_id: PD-01
+    team: support
+    app: helpdesk
+    use_case: reply-draft
+    task_class: draft
+    messages:
+      - {role: user, content: Illustrative reply draft request}
+    input_tokens: 3000
+    max_output_tokens: 1500
+  - request_id: PD-02
+    team: support
+    app: helpdesk
+    use_case: triage
+    task_class: classify
+    messages:
+      - {role: user, content: Illustrative ticket text}
+    input_tokens: 400
+    max_output_tokens: 50
