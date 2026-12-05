@@ -563,6 +563,10 @@ day and as cost on the day of each attempt. The report says so in a footnote.
 The report runs `reconcile` first. If there is any difference it prints the differences and exits 1 instead of
 printing totals.
 
+*Phase 3 note (D-086, planned in `PHASE-3-PLAN.md`):* a reserve that no trace claims and that `sweep` closed with
+an `unsettled` release is listed in the report's "Unsettled holds and adjustments" section instead of being
+counted as a difference. Any other unclaimed entry is still a difference.
+
 ### 8.4 Acceptance criteria
 
 - **AC-E1** Every request produces exactly one trace record, whatever its status.
@@ -596,6 +600,8 @@ in Phases 1 to 4, and it has not been run.
    These are Yardstick suite and gate files kept in the repo that owns the use case.
 2. A pull request changes the policy file. A CI step runs `switchyard policy diff base.yaml head.yaml` (a Phase 3
    command) and prints, per rule, the planned model before and after for that rule's eval suite inputs.
+   *Phase 3 note (D-088):* until rules carry `eval` blocks, the sample requests come from a file passed with
+   `--requests`.
 3. For each changed rule with an `eval` block, CI runs the suite through Switchyard with the **new** policy,
    using Yardstick's `http` target against the Phase 2 gateway on `127.0.0.1`:
    `yardstick run -s <suite> --http <target.yaml> --target-name <rule id> -o runs/<rule id>.json`.
@@ -709,7 +715,7 @@ Each has a default that Phase 1 builds. Changing one later is a `DECISIONS.md` r
 |---|---|---|
 | **1. Pure engines** | Routing, breaker and retry budget, ledger and budgets, exact cache, fake providers, engine, trace, reconcile, daily report, a small CLI to replay a case. Pure, deterministic code. **No HTTP server.** | ruff, mypy and pytest green in CI; SW-01 to SW-09 green; all 30 worked examples reproduced by golden tests |
 | **2. HTTP gateway** | An HTTP server with an OpenAI-compatible request shape (`POST /v1/chat/completions`), bound to `127.0.0.1`, in front of the Phase 1 engine and the fakes. Team, app and use case from headers. JSON Lines ledger and traces on disk. | The golden cases replayed over HTTP give the same traces and ledger as Phase 1; a Yardstick `http` target can call it locally |
-| **3. Admin views and reports** | Static HTML views built from the files: budgets and period-to-date spend, breaker timeline, trace explorer, daily report. `switchyard policy diff`. | Views render from the golden cases with no network; every number on a view ties to a ledger or trace line |
+| **3. Admin views and reports** | Static HTML views built from the files: budgets and period-to-date spend, breaker timeline, trace explorer, daily report. `switchyard policy diff`. | Views render from the golden cases with no network; every number on a view ties to a ledger or trace line, or, for a limit, to the team config (D-081) |
 | **4. Demo and closeout** | A scripted demo (an outage, a budget limit, a cache hit, a route change), README, release notes, review. | A clean clone runs the demo offline from the README |
 
 Not in any phase: deployment, real providers, semantic caching.
