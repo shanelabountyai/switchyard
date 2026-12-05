@@ -297,3 +297,26 @@ def views(
         raise typer.Exit(2) from None
     typer.echo(LABEL)
     typer.echo(f"wrote {len(site)} pages for {inputs.label}")
+
+
+@app.command()
+def demo(
+    out: Annotated[Path, typer.Option(help="Folder for the demo's files; must not exist or must be empty.")],
+    fixtures: Annotated[Path, typer.Option(help="The fixtures folder of this repository.")] = Path(
+        "fixtures"
+    ),
+) -> None:
+    """Run the four-beat demo offline: an outage, a budget limit, a cache hit, a route change (Phase 4).
+
+    Exit 0 when every beat is ok, 1 when a golden expectation does not match or reconcile finds a difference,
+    2 on bad input."""
+    from switchyard.cases import CaseError
+    from switchyard.demo import render, run_demo
+
+    try:
+        result = run_demo(fixtures, out)
+    except (ConfigError, CaseError, SiteError, OSError) as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(2) from None
+    typer.echo(render(result), nl=False)
+    raise typer.Exit(0 if all(result.beats_ok()) else 1)
