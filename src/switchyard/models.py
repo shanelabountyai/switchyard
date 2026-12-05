@@ -22,6 +22,22 @@ DetailValue = int | str | list[str]
 WILDCARD = "*"
 _PERIOD_RE = re.compile(r"^[0-9]{4}-(0[1-9]|1[0-2])$")
 _DECIMAL_RE = re.compile(r"^-?(0|[1-9][0-9]*)(\.[0-9]+)?$")
+MAX_MODEL_HINT = 200
+
+
+def encodable(value: str) -> bool:
+    """True when ``value`` can be written as UTF-8 (a lone surrogate cannot)."""
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
+def _require_encodable(value: str) -> str:
+    if not encodable(value):
+        raise ValueError("text must be encodable as UTF-8")
+    return value
 
 
 class Frozen(BaseModel):
@@ -257,6 +273,11 @@ class Message(Frozen):
     role: Name
     content: Annotated[str, Strict()]
 
+    @field_validator("role", "content")
+    @classmethod
+    def _utf8(cls, value: str) -> str:
+        return _require_encodable(value)
+
 
 class Request(Frozen):
     request_id: Name
@@ -271,12 +292,21 @@ class Request(Frozen):
     temperature: Annotated[str, Strict()] = "0"
     max_latency_ms: NonNegInt | None = None
     max_cost_micro: Micro | None = None
+    # Phase 2 (D-054): the OpenAI ``model`` field, kept as a hint. Not in the cache key, not read by routing.
+    model_hint: Annotated[str, Strict(), Field(max_length=MAX_MODEL_HINT)] = ""
+
+    @field_validator("request_id", "team", "app", "use_case", "task_class", "model_hint")
+    @classmethod
+    def _utf8(cls, value: str) -> str:
+        return _require_encodable(value)
 
     @field_validator("data_tags")
     @classmethod
     def _sorted_unique(cls, tags: tuple[str, ...]) -> tuple[str, ...]:
         if len(set(tags)) != len(tags):
             raise ValueError("a data tag is listed twice")
+        for tag in tags:
+            _require_encodable(tag)
         return tuple(sorted(tags))
 
     @field_validator("temperature")
@@ -391,6 +421,7 @@ class Trace(Frozen):
     status: Status
     flags: tuple[str, ...]
     cost_micro: Micro
+    model_hint: Annotated[str, Strict()] = ""  # Phase 2 (D-054)
 
     @model_validator(mode="after")
     def _check(self) -> Trace:

@@ -15,6 +15,7 @@ from pydantic import BaseModel, ValidationError
 
 from switchyard.canonical import content_hash
 from switchyard.models import Catalog, RoutingPolicy, TeamConfig
+from switchyard.providers.fake import ScriptWindow
 
 
 class ConfigError(ValueError):
@@ -80,6 +81,48 @@ def load_teams(mapping: Mapping[str, Any], source: str = "teams") -> dict[str, T
             raise ConfigError(f"{source}: team names must be non-empty strings")
         teams[name] = parse_model(TeamConfig, mapping[name], f"{source}.{name}")
     return teams
+
+
+def _illustrative_file(path: Path, key: str) -> Any:
+    """Load a Phase 2 file: a mapping with ``illustrative: true`` and one ``key``, nothing else."""
+    data = load_yaml(path)
+    if not isinstance(data, Mapping):
+        raise ConfigError(f"{path}: the file must be a mapping")
+    if data.get("illustrative") is not True:
+        raise ConfigError(f"{path}: illustrative: true is required")
+    extra = sorted(str(k) for k in data if k not in ("illustrative", key))
+    if extra:
+        raise ConfigError(f"{path}: unknown key {', '.join(extra)}")
+    if key not in data:
+        raise ConfigError(f"{path}: {key} is required")
+    return data[key]
+
+
+def load_teams_file(path: Path) -> dict[str, TeamConfig]:
+    """Team budgets for ``serve``: ``illustrative: true`` and the ``teams`` mapping of a case file."""
+    return load_teams(_illustrative_file(path, "teams"), f"{path}: teams")
+
+
+def load_scripts_file(path: Path) -> dict[str, tuple[ScriptWindow, ...]]:
+    """Fake scripts for ``serve``: ``illustrative: true`` and the ``scripts`` mapping of a case file.
+
+    Time zero of every window is the moment the server starts.
+    """
+    mapping = _illustrative_file(path, "scripts")
+    if not isinstance(mapping, Mapping):
+        raise ConfigError(f"{path}: scripts must be a mapping")
+    scripts: dict[str, tuple[ScriptWindow, ...]] = {}
+    for provider in sorted(mapping, key=str):
+        if not isinstance(provider, str) or not provider:
+            raise ConfigError(f"{path}: scripts: provider names must be non-empty strings")
+        windows = mapping[provider]
+        if not isinstance(windows, list):
+            raise ConfigError(f"{path}: scripts.{provider} must be a list of windows")
+        scripts[provider] = tuple(
+            parse_model(ScriptWindow, window, f"{path}: scripts.{provider}[{i}]")
+            for i, window in enumerate(windows)
+        )
+    return scripts
 
 
 def config_version(policy: RoutingPolicy, catalog: Catalog) -> str:

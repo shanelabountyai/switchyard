@@ -7,7 +7,7 @@ cannot both take the last of a budget. No public method edits or removes an entr
 from __future__ import annotations
 
 import threading
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
 from switchyard.budget import check
@@ -42,7 +42,9 @@ class ReserveResult:
 
 
 class Ledger:
-    def __init__(self) -> None:
+    def __init__(self, *, on_append: Callable[[LedgerEntry], None] | None = None) -> None:
+        """``on_append`` (Phase 2) is called inside the lock after each append, in ``seq`` order."""
+        self._on_append = on_append
         self._lock = threading.Lock()
         self._entries: list[LedgerEntry] = []
         self._spent: dict[tuple[str, str], int] = {}
@@ -85,6 +87,8 @@ class Ledger:
         else:
             self._spent[key] = self._spent.get(key, 0) + entry.amount_micro
         self._entries.append(entry)
+        if self._on_append is not None:
+            self._on_append(entry)
         return entry
 
     def _next_seq(self) -> int:

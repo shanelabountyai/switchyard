@@ -1,4 +1,8 @@
-"""``switchyard replay | explain | report`` over a golden case file. No HTTP server. Exit 2 on bad input."""
+"""``switchyard replay | explain | report`` over a golden case file, and ``switchyard serve`` (Phase 2).
+
+``replay``, ``explain`` and ``report`` do not import the HTTP library: ``serve`` imports it inside its own
+function. Exit 2 on bad input.
+"""
 
 from __future__ import annotations
 
@@ -121,3 +125,40 @@ def report(
         typer.echo(text, nl=False)
     else:
         output.write_text(text, encoding="utf-8")
+
+
+@app.command()
+def serve(
+    catalog: Annotated[Path, typer.Option(help="The illustrative catalog file.")],
+    policy: Annotated[Path, typer.Option(help="The routing policy file.")],
+    teams: Annotated[Path, typer.Option(help="Team budgets: illustrative: true and a teams mapping.")],
+    data_dir: Annotated[
+        Path, typer.Option(help="ledger.jsonl and traces.jsonl are created here; neither may exist.")
+    ],
+    scripts: Annotated[
+        Path | None, typer.Option(help="Fake scripts: illustrative: true and a scripts mapping. No billing.")
+    ] = None,
+    host: Annotated[
+        str, typer.Option(help="Must be exactly 127.0.0.1; anything else exits 2.")
+    ] = "127.0.0.1",
+    port: Annotated[
+        int, typer.Option(min=0, max=65535, help="Port on 127.0.0.1 (8600 is a proposal).")
+    ] = 8600,
+    fake_controls: Annotated[
+        bool, typer.Option("--fake-controls", help="Accept the X-Switchyard-Fake-* headers (tests, demos).")
+    ] = False,
+) -> None:
+    """Serve POST /v1/chat/completions on 127.0.0.1 in front of the fake providers. Not for deployment."""
+    from switchyard.clock import SystemClock
+    from switchyard.server.serve import ServePaths
+    from switchyard.server.serve import serve as run_server
+
+    code = run_server(
+        ServePaths(catalog=catalog, policy=policy, teams=teams, scripts=scripts, data_dir=data_dir),
+        host,
+        port,
+        fake_controls,
+        SystemClock(),
+        say=typer.echo,
+    )
+    raise typer.Exit(code)
