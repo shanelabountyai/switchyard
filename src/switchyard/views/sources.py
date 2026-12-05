@@ -52,7 +52,7 @@ def from_case(path: Path) -> ViewInputs:
     )
 
 
-def _read_lines[M: BaseModel](path: Path, model: type[M]) -> tuple[M, ...]:
+def read_lines[M: BaseModel](path: Path, model: type[M]) -> tuple[M, ...]:
     if not path.is_file():
         raise ConfigError(f"{path.name}: not found in the data directory")
     try:
@@ -77,7 +77,7 @@ def from_data_dir(data_dir: Path, teams_path: Path) -> ViewInputs:
     teams = load_teams_file(teams_path)
     return ViewInputs(
         label=data_dir.resolve().name,
-        traces=_read_lines(data_dir.joinpath(TRACES_FILE), Trace),
-        entries=_read_lines(data_dir.joinpath(LEDGER_FILE), LedgerEntry),
+        traces=read_lines(data_dir.joinpath(TRACES_FILE), Trace),
+        entries=read_lines(data_dir.joinpath(LEDGER_FILE), LedgerEntry),
         teams=_sorted_teams(teams),
     )

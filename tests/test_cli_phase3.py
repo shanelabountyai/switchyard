@@ -13,7 +13,7 @@ from typer.testing import CliRunner
 from switchyard.cli import app
 from switchyard.clock import format_utc
 from switchyard.labels import LABEL
-from tests.helpers import FIXTURES
+from tests.helpers import FIXTURES, ROOT
 from tests.test_sweep import T0, TTL, ledger_file
 
 runner = CliRunner()
@@ -111,3 +111,107 @@ def test_policy_diff_bad_input_exits_2(tmp_path: Path) -> None:
         app, ["policy", "diff", POLICY, CHEAPER, "--catalog", CATALOG, "--requests", str(bad)]
     )
     assert result.exit_code == 2
+
+
+# --- report with files and the exceptions section (Y15) --------------------------------------------------
+
+OUTAGE = str(FIXTURES / "cases" / "c02-provider-outage.yaml")
+SOFT = str(FIXTURES / "cases" / "c04-budget-soft-limit.yaml")
+
+
+def test_report_for_c02_is_unchanged(tmp_path: Path) -> None:
+    out = tmp_path / "r.md"
+    assert runner.invoke(app, ["report", OUTAGE, "-o", str(out)]).exit_code == 0
+    assert out.read_text(encoding="utf-8") == (ROOT / "examples" / "provider-outage-report.md").read_text(
+        encoding="utf-8"
+    )
+    assert "Unsettled holds and adjustments" not in out.read_text(encoding="utf-8")
+
+
+def test_report_for_c04_lists_the_opening_adjustment() -> None:
+    result = runner.invoke(app, ["report", SOFT])
+    assert result.exit_code == 0, result.output
+    table, _, section = result.output.partition("## Unsettled holds and adjustments")
+    assert "| date | team |" in table
+    assert "### Unsettled holds\n\nNone." in section
+    assert (
+        "| 1 | 2026-11-02T09:00:00.000Z | support | 2026-11 | 7900 | illustrative opening balance |"
+        in section
+    )
+    as_json = runner.invoke(app, ["report", SOFT, "--json"])
+    assert as_json.exit_code == 0 and "illustrative opening balance" not in as_json.output  # rows only
+
+
+def test_report_reads_swept_files_and_lists_the_hold(tmp_path: Path) -> None:
+    from tests.views.sites import unfinished_dir
+
+    data_dir, teams = unfinished_dir(tmp_path, swept=True)
+    args = ["report", "--ledger", str(data_dir / "ledger.jsonl"), "--traces", str(data_dir / "traces.jsonl")]
+    result = runner.invoke(app, [*args, "--teams", str(teams)])
+    assert result.exit_code == 0, result.output
+    text = result.output
+    assert "Switchyard from ledger and trace files." in text
+    assert "golden case" not in text
+    assert (
+        "found no difference between the traces and the ledger other than the unsettled holds listed below."
+        in text
+    )
+    assert "| request | attempt | amount held µUSD | age ms |" in text
+    assert "| B | 1 | 120 | 600000 |" in text
+
+
+def test_report_on_an_unswept_stopped_run_exits_1(tmp_path: Path) -> None:
+    from tests.views.sites import unfinished_dir
+
+    data_dir, teams = unfinished_dir(tmp_path, swept=False)
+    args = ["report", "--ledger", str(data_dir / "ledger.jsonl"), "--traces", str(data_dir / "traces.jsonl")]
+    result = runner.invoke(app, [*args, "--teams", str(teams)])
+    assert result.exit_code == 1
+    assert "reconcile: unclaimed_entry" in result.output
+
+
+def test_report_bad_input_exits_2(tmp_path: Path) -> None:
+    assert runner.invoke(app, ["report"]).exit_code == 2
+    assert runner.invoke(app, ["report", "--ledger", str(tmp_path / "l.jsonl")]).exit_code == 2
+    assert runner.invoke(app, ["report", OUTAGE, "--ledger", str(tmp_path / "l.jsonl")]).exit_code == 2
+    missing = [
+        "report",
+        "--ledger",
+        str(tmp_path / "l"),
+        "--traces",
+        str(tmp_path / "t"),
+        "--teams",
+        str(tmp_path),
+    ]
+    assert runner.invoke(app, missing).exit_code == 2
+
+
+# --- import boundaries (Y18) --------------------------------------------------------------------------------
+
+
+def test_phase3_commands_do_not_import_the_server(tmp_path: Path) -> None:
+    import subprocess
+    import sys
+
+    script = f"""
+import sys
+from typer.testing import CliRunner
+import switchyard.views, switchyard.views.render, switchyard.views.model, switchyard.views.sources
+import switchyard.policy_diff, switchyard.sweep, switchyard.exceptions
+from switchyard.cli import app
+r = CliRunner()
+codes = [
+    r.invoke(app, ["views", "--case", {OUTAGE!r}, "--out", {str(tmp_path / "v")!r}]).exit_code,
+    r.invoke(app, ["policy", "diff", {POLICY!r}, {CHEAPER!r}, "--catalog", {CATALOG!r},
+                   "--requests", {REQUESTS!r}]).exit_code,
+    r.invoke(app, ["report", {OUTAGE!r}]).exit_code,
+    r.invoke(app, ["sweep", "--ledger", {str(tmp_path / "none.jsonl")!r}, "--policy", {POLICY!r},
+                   "--now", "2026-12-01T00:00:00.000Z", "--out", {str(tmp_path / "s.jsonl")!r}]).exit_code,
+]
+assert codes == [0, 1, 0, 2], codes
+loaded = sorted(m for m in sys.modules if m == "werkzeug" or m.startswith(("werkzeug.", "switchyard.server")))
+print(loaded)
+"""
+    result = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, check=False)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "[]"

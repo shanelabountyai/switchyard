@@ -7,23 +7,31 @@ Only ``serve`` imports the HTTP library, inside its own function. Exit 2 on bad 
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 import typer
 
 from switchyard.cases import CaseError, CaseResult, load_case, run_case
 from switchyard.clock import format_utc, parse_utc
-from switchyard.config_io import ConfigError, load_catalog, load_policy, load_sample_requests_file
+from switchyard.config_io import (
+    ConfigError,
+    load_catalog,
+    load_policy,
+    load_sample_requests_file,
+    load_teams_file,
+)
+from switchyard.exceptions import section
 from switchyard.labels import LABEL
+from switchyard.models import LedgerEntry, Trace
 from switchyard.money import format_usd
 from switchyard.policy_diff import policy_diff
 from switchyard.policy_diff import render_markdown as render_policy_diff
 from switchyard.policy_diff import to_json as policy_diff_json
-from switchyard.report import render_json, render_markdown
+from switchyard.report import daily_rows, render_exceptions_markdown, render_json, render_markdown
 from switchyard.sweep import SweepError, sweep_file
-from switchyard.trace import to_jsonl
+from switchyard.trace import ReconcileError, to_jsonl
 from switchyard.views.render import SiteError, render_site, write_site
-from switchyard.views.sources import from_case, from_data_dir
+from switchyard.views.sources import from_case, from_data_dir, read_lines
 
 app = typer.Typer(
     help="Switchyard engines over golden case files. Fake providers and illustrative prices only.",
@@ -117,20 +125,51 @@ def explain(
 
 @app.command()
 def report(
-    case: CasePath,
+    case: Annotated[Path | None, typer.Argument(help="A case file under fixtures/cases/.")] = None,
     output: Annotated[Path | None, typer.Option("-o", "--output", help="Write the report here.")] = None,
-    as_json: Annotated[bool, typer.Option("--json", help="JSON instead of Markdown.")] = False,
+    as_json: Annotated[bool, typer.Option("--json", help="JSON instead of Markdown (rows only).")] = False,
+    ledger: Annotated[Path | None, typer.Option(help="A ledger.jsonl, instead of CASE.")] = None,
+    traces: Annotated[Path | None, typer.Option(help="A traces.jsonl, instead of CASE.")] = None,
+    teams: Annotated[Path | None, typer.Option(help="A teams file (D-073 shape), instead of CASE.")] = None,
 ) -> None:
-    """Print the daily per-team cost report. Exit 1 if reconcile finds a difference."""
-    result = _run(case)
-    if result.differences or result.report_rows is None:
-        for difference in result.differences:
+    """Print the daily per-team cost report, then any unsettled holds and adjustments (D-091).
+
+    Give CASE, or --ledger, --traces and --teams together. Exit 1 if reconcile finds a difference other than
+    an unsettled hold; exit 2 on bad input."""
+    files = (ledger, traces, teams)
+    if case is not None and any(f is not None for f in files):
+        typer.echo("error: give CASE or --ledger, --traces and --teams, not both", err=True)
+        raise typer.Exit(2)
+    if case is not None:
+        result = _run(case)
+        trace_list, entries, team_map = result.traces, list(result.ledger.entries()), result.loaded.teams
+        title = f"Daily cost report: {result.loaded.case.id}"
+        source: Literal["case", "files"] = "case"
+    else:
+        if ledger is None or traces is None or teams is None:
+            typer.echo("error: give CASE, or all of --ledger, --traces and --teams", err=True)
+            raise typer.Exit(2)
+        try:
+            trace_list = list(read_lines(traces, Trace))
+            entries = list(read_lines(ledger, LedgerEntry))
+            team_map = load_teams_file(teams)
+        except (ConfigError, OSError) as exc:
+            typer.echo(f"error: {exc}", err=True)
+            raise typer.Exit(2) from None
+        title, source = "Daily cost report: files", "files"
+    try:
+        rows = daily_rows(trace_list, entries, team_map, allow_unsettled=True)
+    except ReconcileError as exc:
+        for difference in exc.differences:
             typer.echo(f"reconcile: {difference}", err=True)
-        raise typer.Exit(1)
-    rows = result.report_rows
-    text = (
-        render_json(rows) if as_json else render_markdown(rows, f"Daily cost report: {result.loaded.case.id}")
-    )
+        raise typer.Exit(1) from None
+    found = section(trace_list, entries)
+    if as_json:
+        text = render_json(rows)
+    else:
+        text = render_markdown(rows, title, source=source, unsettled_listed=bool(found.holds))
+        if not found.empty:
+            text += "\n" + render_exceptions_markdown(found)
     if output is None:
         typer.echo(text, nl=False)
     else:
