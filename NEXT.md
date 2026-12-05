@@ -1,5 +1,72 @@
 # NEXT: Switchyard
 
+## 2026-12-05: Phase 3 built (unattended run, branch `phase-3`)
+
+**Phase 3 (admin views and reports) is built and tested offline: 19 of 19 exit criteria met locally; Y1 also
+needs the PR's CI (see the PR).** It holds until #5 (Phase 2) and #6 (the plan) merge: `phase-3` was cut from
+the `phase-3-plan` head `42e4bf7` because neither had merged (D-098). **Nothing is deployed. Every provider is
+a fake. No API key, no network call, no live model call. Prices are illustrative.** No dependency was added;
+`pyproject.toml` and `uv.lock` are unchanged.
+
+### What was built
+
+| Path | What it is |
+|---|---|
+| `src/switchyard/exceptions.py` | Unsettled holds and adjustments (D-086). `unsettled_reserve_seqs`, `section` |
+| `src/switchyard/trace.py`, `report.py` | Additive: `reconcile(..., explained_reserves=)`, `daily_rows(..., allow_unsettled=)`, `render_exceptions_markdown`, `render_markdown(..., source=, unsettled_listed=)` (D-096). Defaults give Phase 1's results |
+| `src/switchyard/sweep.py`, `labels.py` | `switchyard sweep` writes a new file: the input's bytes plus `release` lines (D-087) |
+| `src/switchyard/policy_diff.py`, `config_io.py`, `fixtures/policy-diff/` | `switchyard policy diff` and its illustrative fixtures (D-088) |
+| `src/switchyard/views/` | `sources.py`, `model.py`, `html.py`, `render.py`: static HTML views with every number carrying `data-src` and `data-rule` (D-081) |
+| `src/switchyard/cli.py` | `views`, `sweep`, `policy diff`; `report` gains `--ledger`, `--traces`, `--teams` and the exceptions section |
+| `examples/views/c02-provider-outage/` and `.github/workflows/ci.yml` | Committed example pages and one CI drift step (D-089) |
+| `tests/views/` (13 files), `tests/test_exceptions.py`, `test_sweep.py`, `test_policy_diff.py`, `test_cli_phase3.py` | New tests. **No existing test file changed** |
+| `docs/switchyard/DECISIONS.md` | D-096 to D-106 |
+
+### Exit criteria
+
+| # | Met? | Evidence |
+|---:|---|---|
+| Y1 | met locally; CI on the PR | gate below; `test_generators_reach` passes unedited |
+| Y2 | met against the base | the Y2 `git diff --exit-code` against `origin/phase-3-plan`: exit 0; `git diff --stat -- tests/`: 18 files added, 0 modified. Against `main` it lists Phase 2's own files until #5 merges (D-098) |
+| Y3 | met | `tests/views/test_provenance.py::test_every_digit_has_a_source` (15 cases, a served c02 run, a stopped run, a swept run) |
+| Y4 | met | `test_every_number_is_derived`; `test_the_derivation_catches_a_wrong_source_a_wrong_sum_and_a_wrong_text`; `test_every_expected_row_is_shown` |
+| Y5 | met | `tests/views/test_worked_examples_views.py` (WE-17, WE-30, WE-08 to WE-11, WE-22, WE-23, WE-25, WE-04) |
+| Y6 | met | `tests/views/test_offline.py`; SW-09 unedited |
+| Y7 | met | `tests/views/test_determinism_views.py` |
+| Y8 | met (basics only, no WCAG claim) | `tests/views/test_a11y.py` |
+| Y9 | met | `tests/views/test_escaping.py` |
+| Y10 | met | `tests/views/test_served_views.py`, 14 cases byte-identical (D-103) |
+| Y11 | met | `tests/views/test_pages.py::test_unreconciled_run_shows_banner` |
+| Y12 | met | `tests/test_policy_diff.py`, `tests/test_cli_phase3.py`: PD-01 18,000 to 1,800 (change -16,200), PD-02 unchanged, exit 1/0/2 |
+| Y13 | met | `tests/test_sweep.py`, `tests/test_cli_phase3.py` |
+| Y14 | met | `tests/test_exceptions.py`, `test_pages.py::test_swept_run_lists_the_hold_on_budgets_and_daily` |
+| Y15 | met | `tests/test_cli_phase3.py` (c02 unchanged, c04 lists the opening adjustment, swept files) |
+| Y16 | met | SW-07 unedited and covering the new modules; `test_every_usd_figure_is_format_usd_of_the_same_int` |
+| Y17 | met | `test_pages.py::test_every_page_is_labelled`; label first line of `sweep` and `policy diff`; `"label"` in the JSON |
+| Y18 | met | `test_cli_phase3.py::test_phase3_commands_do_not_import_the_server` |
+| Y19 | met | README status line, `fixtures/README.md`, this section, D-096 to D-106 |
+
+### Gate
+
+Before (base `42e4bf7`): `uv sync --locked` 0; ruff 0 (83 files formatted); mypy 0 (72 files); pytest 0, **574
+passed**; example report 0. After: see the PR body for the final run (726 passed at the review-fix commit).
+D-065 stub measurement (build step 1): 574 passed with a stub of view-like literals loaded (D-098).
+
+### Not verified
+
+- No browser, screen-reader or WCAG audit; the accessibility checks are the seven automated ones in plan 5.5.
+- No measurement of any kind: no load, size or speed figure is claimed.
+- Y2 against `main` (needs #5 merged).
+
+### You:
+
+- You: merge #5, then #6; this PR then needs its base changed to `main` (GitHub does it when `phase-3-plan` is
+  deleted). Re-run the Y2 commands against `main`.
+- You: skim D-096 to D-106, especially D-097 (how the derivation finds a row's scope) and D-099 (which attempt a
+  retry event belongs to). Change any default with a new row.
+- You: open `examples/views/c02-provider-outage/index.html` in a browser for a look; no browser check was run.
+- You: the carried Phase 2 items stand: X20 and X21 (Yardstick, D-064), D-065 (a), port 8600 (D-058), D-093.
+
 ## 2026-12-05: Phase 3 plan written (unattended run, branch `phase-3-plan`)
 
 **Phase 3 plan written; next run builds Phase 3 on these defaults unless Shane changes a D-row.**
