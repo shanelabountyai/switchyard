@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Budgets · Switchyard views</title>
+<style>
+body { font-family: system-ui, sans-serif; line-height: 1.45; margin: 0 auto; padding: 1rem; }
+.skip { position: absolute; left: -10000px; }
+.skip:focus { position: static; }
+.label, .banner { padding: 0.25rem 0.5rem; }
+nav ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 1rem; }
+table { border-collapse: collapse; margin: 0.5rem 0 1.5rem; }
+caption { text-align: left; font-weight: bold; padding: 0.25rem 0; }
+th, td { border: 1px solid; padding: 0.2rem 0.4rem; text-align: left; vertical-align: top; }
+td data, td time { white-space: nowrap; }
+body { color: #1b1b1b; background-color: #ffffff; }
+a { color: #0a4a85; background-color: #ffffff; }
+th a { color: #0a4a85; background-color: #eef1f4; }
+.label { color: #5a3b00; background-color: #fff3d1; }
+.banner { color: #7d1010; background-color: #fdecec; }
+th { color: #1b1b1b; background-color: #eef1f4; }
+caption { color: #1b1b1b; background-color: #ffffff; }
+:focus-visible { outline: 3px solid #a84f00; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<p class="label">Fake providers, illustrative prices. Not deployed.</p>
+<nav aria-label="Pages"><ul><li><a href="index.html">Overview</a></li><li><a href="budgets.html">Budgets</a></li><li><a href="ledger.html">Ledger</a></li><li><a href="breakers.html">Breakers</a></li><li><a href="traces/index.html">Traces</a></li><li><a href="daily.html">Daily report</a></li></ul></nav>
+<main id="main">
+<h1>Budgets</h1>
+<p>Source: <span data-rule="label" data-src="S">c02-provider-outage</span></p>
+<p>Reconcile found no difference between the traces and the ledger.</p>
+<p>One row per team and UTC calendar month with at least one ledger line, as of the last line. Spent is settles plus adjustments; held is reserves not yet closed; committed is both. Limits come from the team config.</p>
+<h2>Team <span data-rule="limit:team" data-src="K1.team">support</span></h2>
+<table>
+<caption>Budget by period for team <span data-rule="limit:team" data-src="K1.team">support</span></caption>
+<thead><tr><th scope="col">period</th><th scope="col">spent µUSD</th><th scope="col">held µUSD</th><th scope="col">committed µUSD</th><th scope="col">soft limit µUSD</th><th scope="col">hard limit µUSD</th><th scope="col">overage policy</th><th scope="col">overage cap µUSD</th><th scope="col">ceiling µUSD</th><th scope="col">remaining µUSD (hard limit minus spent)</th><th scope="col">adjustments µUSD</th><th scope="col">reserves above the soft limit</th><th scope="col">reserves above the hard limit</th><th scope="col">unsettled releases</th></tr></thead>
+<tbody>
+<tr><th scope="row"><span data-rule="key:period" data-src="L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 L11 L12 L13 L14 L15 L16 L17 L18 L19 L20 L21 L22">2026-11</span></th><td><data value="650" data-rule="spent" data-src="L2 L4 L6 L8 L10 L12 L14 L16 L18 L20 L22">650</data></td><td><data value="0" data-rule="held" data-src="">0</data></td><td><data value="650" data-rule="committed" data-src="L2 L4 L6 L8 L10 L12 L14 L16 L18 L20 L22">650</data></td><td><data value="1000000000000" data-rule="limit:soft_limit_micro" data-src="K1.soft_limit_micro">1,000,000,000,000</data></td><td><data value="1000000000000" data-rule="limit:hard_limit_micro" data-src="K1.hard_limit_micro">1,000,000,000,000</data></td><td><span data-rule="limit:overage" data-src="K1.overage">deny</span></td><td><data value="0" data-rule="limit:overage_cap_micro" data-src="K1.overage_cap_micro">0</data></td><td><data value="1000000000000" data-rule="ceiling" data-src="K1.hard_limit_micro K1.overage K1.overage_cap_micro">1,000,000,000,000</data></td><td><data value="999999999350" data-rule="remaining" data-src="K1.hard_limit_micro L2 L4 L6 L8 L10 L12 L14 L16 L18 L20 L22">999,999,999,350</data></td><td><data value="0" data-rule="sum:adjustments" data-src="">0</data></td><td><data value="0" data-rule="count:reserve_flag:soft_limit_crossed" data-src="">0</data></td><td><data value="0" data-rule="count:reserve_flag:over_hard_limit" data-src="">0</data></td><td><data value="0" data-rule="count:unsettled_release" data-src="">0</data></td></tr>
+</tbody>
+</table>
+<h2>Unsettled holds and adjustments</h2>
+<h3>Unsettled holds</h3>
+<p>None.</p>
+<h3>Adjustments</h3>
+<p>None.</p>
+</main>
+</body>
+</html>

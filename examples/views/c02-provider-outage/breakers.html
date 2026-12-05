@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Breakers · Switchyard views</title>
+<style>
+body { font-family: system-ui, sans-serif; line-height: 1.45; margin: 0 auto; padding: 1rem; }
+.skip { position: absolute; left: -10000px; }
+.skip:focus { position: static; }
+.label, .banner { padding: 0.25rem 0.5rem; }
+nav ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 1rem; }
+table { border-collapse: collapse; margin: 0.5rem 0 1.5rem; }
+caption { text-align: left; font-weight: bold; padding: 0.25rem 0; }
+th, td { border: 1px solid; padding: 0.2rem 0.4rem; text-align: left; vertical-align: top; }
+td data, td time { white-space: nowrap; }
+body { color: #1b1b1b; background-color: #ffffff; }
+a { color: #0a4a85; background-color: #ffffff; }
+th a { color: #0a4a85; background-color: #eef1f4; }
+.label { color: #5a3b00; background-color: #fff3d1; }
+.banner { color: #7d1010; background-color: #fdecec; }
+th { color: #1b1b1b; background-color: #eef1f4; }
+caption { color: #1b1b1b; background-color: #ffffff; }
+:focus-visible { outline: 3px solid #a84f00; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<p class="label">Fake providers, illustrative prices. Not deployed.</p>
+<nav aria-label="Pages"><ul><li><a href="index.html">Overview</a></li><li><a href="budgets.html">Budgets</a></li><li><a href="ledger.html">Ledger</a></li><li><a href="breakers.html">Breakers</a></li><li><a href="traces/index.html">Traces</a></li><li><a href="daily.html">Daily report</a></li></ul></nav>
+<main id="main">
+<h1>Breakers</h1>
+<p>Source: <span data-rule="label" data-src="S">c02-provider-outage</span></p>
+<p>Reconcile found no difference between the traces and the ledger.</p>
+<p>This page shows breaker state changes recorded on traces (PRD section five point two), not a continuous state: an open breaker becomes half open only when a request asks. Retry and no-retry events are counted against the provider of the attempt they follow.</p>
+<h2>Provider <span data-rule="key:provider" data-src="T1.a1 T1.e1 T1.a2 T1.e2 T2.a1 T2.e1 T3.a1 T3.e1 T3.e2 T4.e1 T5.a1 T5.e1 T5.e2 T5.e3 T6.a1 T6.e1 T6.e2">alder</span></h2>
+<table>
+<caption>Breaker timeline for provider <span data-rule="key:provider" data-src="T1.a1 T1.e1 T1.a2 T1.e2 T2.a1 T2.e1 T3.a1 T3.e1 T3.e2 T4.e1 T5.a1 T5.e1 T5.e2 T5.e3 T6.a1 T6.e1 T6.e2">alder</span></caption>
+<thead><tr><th scope="col">at</th><th scope="col">event</th><th scope="col">state after</th><th scope="col">trace</th></tr></thead>
+<tbody>
+<tr><th scope="row"><time datetime="2026-11-02T09:00:02.050Z" data-rule="field:at_ms" data-src="T3.e1">2026-11-02T09:00:02.050Z</time></th><td><span data-rule="field:code" data-src="T3.e1">breaker_opened</span></td><td>open</td><td><a href="traces/T000003.html"><span data-rule="field:request_id" data-src="T3">r3</span></a></td></tr>
+<tr><th scope="row"><time datetime="2026-11-02T09:00:03.000Z" data-rule="field:at_ms" data-src="T4.e1">2026-11-02T09:00:03.000Z</time></th><td><span data-rule="field:code" data-src="T4.e1">breaker_open_skip</span></td><td>unchanged</td><td><a href="traces/T000004.html"><span data-rule="field:request_id" data-src="T4">r4</span></a></td></tr>
+<tr><th scope="row"><time datetime="2026-11-02T09:00:13.000Z" data-rule="field:at_ms" data-src="T5.e1">2026-11-02T09:00:13.000Z</time></th><td><span data-rule="field:code" data-src="T5.e1">probe</span></td><td>half_open</td><td><a href="traces/T000005.html"><span data-rule="field:request_id" data-src="T5">r5</span></a></td></tr>
+<tr><th scope="row"><time datetime="2026-11-02T09:00:13.050Z" data-rule="field:at_ms" data-src="T5.e2">2026-11-02T09:00:13.050Z</time></th><td><span data-rule="field:code" data-src="T5.e2">breaker_opened</span></td><td>open</td><td><a href="traces/T000005.html"><span data-rule="field:request_id" data-src="T5">r5</span></a></td></tr>
+<tr><th scope="row"><time datetime="2026-11-02T09:00:24.000Z" data-rule="field:at_ms" data-src="T6.e1">2026-11-02T09:00:24.000Z</time></th><td><span data-rule="field:code" data-src="T6.e1">probe</span></td><td>half_open</td><td><a href="traces/T000006.html"><span data-rule="field:request_id" data-src="T6">r6</span></a></td></tr>
+<tr><th scope="row"><time datetime="2026-11-02T09:00:24.400Z" data-rule="field:at_ms" data-src="T6.e2">2026-11-02T09:00:24.400Z</time></th><td><span data-rule="field:code" data-src="T6.e2">breaker_closed</span></td><td>closed</td><td><a href="traces/T000006.html"><span data-rule="field:request_id" data-src="T6">r6</span></a></td></tr>
+</tbody>
+</table>
+<h2>Provider <span data-rule="key:provider" data-src="T1.a3 T2.a2 T3.a2 T4.a1 T5.a2">birch</span></h2>
+<p>No breaker state change or skipped call is recorded for this provider.</p>
+<h2>Counts per provider</h2>
+<table>
+<caption>Attempts, breaker events and retries per provider</caption>
+<thead><tr><th scope="col">provider</th><th scope="col">attempts</th><th scope="col">failed attempts</th><th scope="col">probes</th><th scope="col">opened</th><th scope="col">closed</th><th scope="col">skipped calls</th><th scope="col">retries</th><th scope="col">no retry: max_attempts</th><th scope="col">no retry: per_request_retry_limit</th><th scope="col">no retry: breaker_open</th><th scope="col">no retry: retry_budget_exhausted</th></tr></thead>
+<tbody>
+<tr><th scope="row"><span data-rule="key:provider" data-src="T1.a1 T1.e1 T1.a2 T1.e2 T2.a1 T2.e1 T3.a1 T3.e1 T3.e2 T4.e1 T5.a1 T5.e1 T5.e2 T5.e3 T6.a1 T6.e1 T6.e2">alder</span></th><td><data value="6" data-rule="count:attempt" data-src="T1.a1 T1.a2 T2.a1 T3.a1 T5.a1 T6.a1">6</data></td><td><data value="5" data-rule="count:failed_attempt" data-src="T1.a1 T1.a2 T2.a1 T3.a1 T5.a1">5</data></td><td><data value="2" data-rule="count:event:probe" data-src="T5.e1 T6.e1">2</data></td><td><data value="2" data-rule="count:event:breaker_opened" data-src="T3.e1 T5.e2">2</data></td><td><data value="1" data-rule="count:event:breaker_closed" data-src="T6.e2">1</data></td><td><data value="1" data-rule="count:event:breaker_open_skip" data-src="T4.e1">1</data></td><td><data value="1" data-rule="count:event:retry" data-src="T1.e1">1</data></td><td><data value="0" data-rule="count:no_retry:max_attempts" data-src="">0</data></td><td><data value="1" data-rule="count:no_retry:per_request_retry_limit" data-src="T1.e2">1</data></td><td><data value="2" data-rule="count:no_retry:breaker_open" data-src="T3.e2 T5.e3">2</data></td><td><data value="1" data-rule="count:no_retry:retry_budget_exhausted" data-src="T2.e1">1</data></td></tr>
+<tr><th scope="row"><span data-rule="key:provider" data-src="T1.a3 T2.a2 T3.a2 T4.a1 T5.a2">birch</span></th><td><data value="5" data-rule="count:attempt" data-src="T1.a3 T2.a2 T3.a2 T4.a1 T5.a2">5</data></td><td><data value="0" data-rule="count:failed_attempt" data-src="">0</data></td><td><data value="0" data-rule="count:event:probe" data-src="">0</data></td><td><data value="0" data-rule="count:event:breaker_opened" data-src="">0</data></td><td><data value="0" data-rule="count:event:breaker_closed" data-src="">0</data></td><td><data value="0" data-rule="count:event:breaker_open_skip" data-src="">0</data></td><td><data value="0" data-rule="count:event:retry" data-src="">0</data></td><td><data value="0" data-rule="count:no_retry:max_attempts" data-src="">0</data></td><td><data value="0" data-rule="count:no_retry:per_request_retry_limit" data-src="">0</data></td><td><data value="0" data-rule="count:no_retry:breaker_open" data-src="">0</data></td><td><data value="0" data-rule="count:no_retry:retry_budget_exhausted" data-src="">0</data></td></tr>
+</tbody>
+</table>
+</main>
+</body>
+</html>

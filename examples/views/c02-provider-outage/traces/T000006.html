@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trace · Switchyard views</title>
+<style>
+body { font-family: system-ui, sans-serif; line-height: 1.45; margin: 0 auto; padding: 1rem; }
+.skip { position: absolute; left: -10000px; }
+.skip:focus { position: static; }
+.label, .banner { padding: 0.25rem 0.5rem; }
+nav ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 1rem; }
+table { border-collapse: collapse; margin: 0.5rem 0 1.5rem; }
+caption { text-align: left; font-weight: bold; padding: 0.25rem 0; }
+th, td { border: 1px solid; padding: 0.2rem 0.4rem; text-align: left; vertical-align: top; }
+td data, td time { white-space: nowrap; }
+body { color: #1b1b1b; background-color: #ffffff; }
+a { color: #0a4a85; background-color: #ffffff; }
+th a { color: #0a4a85; background-color: #eef1f4; }
+.label { color: #5a3b00; background-color: #fff3d1; }
+.banner { color: #7d1010; background-color: #fdecec; }
+th { color: #1b1b1b; background-color: #eef1f4; }
+caption { color: #1b1b1b; background-color: #ffffff; }
+:focus-visible { outline: 3px solid #a84f00; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<p class="label">Fake providers, illustrative prices. Not deployed.</p>
+<nav aria-label="Pages"><ul><li><a href="../index.html">Overview</a></li><li><a href="../budgets.html">Budgets</a></li><li><a href="../ledger.html">Ledger</a></li><li><a href="../breakers.html">Breakers</a></li><li><a href="../traces/index.html">Traces</a></li><li><a href="../daily.html">Daily report</a></li></ul></nav>
+<main id="main">
+<h1>Trace <span data-rule="field:request_id" data-src="T6">r6</span></h1>
+<p>Source: <span data-rule="label" data-src="S">c02-provider-outage</span></p>
+<p>Reconcile found no difference between the traces and the ledger.</p>
+<h2>Request</h2>
+<table>
+<caption>Request fields</caption>
+<thead><tr><th scope="col">field</th><th scope="col">value</th></tr></thead>
+<tbody>
+<tr><th scope="row">request id</th><td><span data-rule="field:request_id" data-src="T6">r6</span></td></tr>
+<tr><th scope="row">team</th><td><span data-rule="field:team" data-src="T6">support</span></td></tr>
+<tr><th scope="row">app</th><td><span data-rule="field:app" data-src="T6">helpdesk</span></td></tr>
+<tr><th scope="row">use case</th><td><span data-rule="field:use_case" data-src="T6">triage</span></td></tr>
+<tr><th scope="row">task class</th><td><span data-rule="field:task_class" data-src="T6">classify</span></td></tr>
+<tr><th scope="row">data tags</th><td><span data-rule="field:data_tags" data-src="T6"></span></td></tr>
+<tr><th scope="row">model hint</th><td><span data-rule="field:model_hint" data-src="T6"></span></td></tr>
+<tr><th scope="row">config version</th><td><span data-rule="field:config_version" data-src="T6">sha256:8162d211b7cbfb1fbd51021547819ad895fd82f841a9d212fe7900ce83e27f46</span></td></tr>
+<tr><th scope="row">arrived</th><td><time datetime="2026-11-02T09:00:24.000Z" data-rule="field:arrived_ms" data-src="T6">2026-11-02T09:00:24.000Z</time></td></tr>
+<tr><th scope="row">finished</th><td><time datetime="2026-11-02T09:00:24.400Z" data-rule="field:finished_ms" data-src="T6">2026-11-02T09:00:24.400Z</time></td></tr>
+<tr><th scope="row">duration (ms)</th><td><data value="400" data-rule="duration" data-src="T6">400</data></td></tr>
+<tr><th scope="row">status</th><td><span data-rule="field:status" data-src="T6">ok</span></td></tr>
+<tr><th scope="row">cache</th><td><span data-rule="field:cache" data-src="T6">bypass_team_opt_out</span></td></tr>
+<tr><th scope="row">avoided µUSD (estimate, not in the ledger)</th><td><data value="0" data-rule="field:avoided_micro" data-src="T6">0</data></td></tr>
+<tr><th scope="row">cost µUSD</th><td><data value="90" data-rule="field:cost_micro" data-src="T6">90</data></td></tr>
+<tr><th scope="row">cost USD</th><td><data value="90" data-rule="field:cost_micro" data-src="T6">0.000090</data></td></tr>
+<tr><th scope="row">flags</th><td><span data-rule="field:flags" data-src="T6"></span></td></tr>
+</tbody>
+</table>
+<h2>Route</h2>
+<table>
+<caption>Route decision</caption>
+<thead><tr><th scope="col">field</th><th scope="col">value</th></tr></thead>
+<tbody>
+<tr><th scope="row">rule</th><td><span data-rule="field:route.rule_id" data-src="T6">support-triage</span></td></tr>
+<tr><th scope="row">max latency (ms)</th><td><data value="1000" data-rule="field:route.max_latency_ms" data-src="T6">1,000</data></td></tr>
+<tr><th scope="row">max cost µUSD</th><td><data value="500" data-rule="field:route.max_cost_micro" data-src="T6">500</data></td></tr>
+<tr><th scope="row">chain</th><td><span data-rule="field:route.chain" data-src="T6">alder-small, birch-small</span></td></tr>
+</tbody>
+</table>
+<table>
+<caption>Route reasons in order</caption>
+<thead><tr><th scope="col">reason</th><th scope="col">subject</th><th scope="col">tier</th><th scope="col">worst case µUSD</th><th scope="col">declared latency (ms)</th><th scope="col">other detail</th></tr></thead>
+<tbody>
+<tr><th scope="row"><span data-rule="field:code" data-src="T6.r1">rule_matched</span></th><td><span data-rule="field:subject" data-src="T6.r1">support-triage</span></td><td></td><td></td><td></td><td></td></tr>
+<tr><th scope="row"><span data-rule="field:code" data-src="T6.r2">limits_applied</span></th><td><span data-rule="field:subject" data-src="T6.r2">support-triage</span></td><td></td><td></td><td></td><td>max_cost_micro <data value="500" data-rule="field:detail.max_cost_micro" data-src="T6.r2">500</data>; max_latency_ms <data value="1000" data-rule="field:detail.max_latency_ms" data-src="T6.r2">1,000</data></td></tr>
+<tr><th scope="row"><span data-rule="field:code" data-src="T6.r3">candidate</span></th><td><span data-rule="field:subject" data-src="T6.r3">alder-small</span></td><td><span data-rule="field:detail.tier" data-src="T6.r3">economy</span></td><td><data value="120" data-rule="field:detail.worst_case_micro" data-src="T6.r3">120</data></td><td><data value="400" data-rule="field:detail.declared_latency_ms" data-src="T6.r3">400</data></td><td></td></tr>
+<tr><th scope="row"><span data-rule="field:code" data-src="T6.r4">candidate</span></th><td><span data-rule="field:subject" data-src="T6.r4">birch-small</span></td><td><span data-rule="field:detail.tier" data-src="T6.r4">economy</span></td><td><data value="150" data-rule="field:detail.worst_case_micro" data-src="T6.r4">150</data></td><td><data value="300" data-rule="field:detail.declared_latency_ms" data-src="T6.r4">300</data></td><td></td></tr>
+<tr><th scope="row"><span data-rule="field:code" data-src="T6.r5">chosen</span></th><td><span data-rule="field:subject" data-src="T6.r5">alder-small</span></td><td></td><td></td><td></td><td></td></tr>
+</tbody>
+</table>
+<h2>Events</h2>
+<table>
+<caption>Events in order</caption>
+<thead><tr><th scope="col">at</th><th scope="col">event</th><th scope="col">subject</th><th scope="col">detail</th></tr></thead>
+<tbody>
+<tr><th scope="row"><time datetime="2026-11-02T09:00:24.000Z" data-rule="field:at_ms" data-src="T6.e1">2026-11-02T09:00:24.000Z</time></th><td><span data-rule="field:code" data-src="T6.e1">probe</span></td><td><span data-rule="field:subject" data-src="T6.e1">alder</span></td><td></td></tr>
+<tr><th scope="row"><time datetime="2026-11-02T09:00:24.400Z" data-rule="field:at_ms" data-src="T6.e2">2026-11-02T09:00:24.400Z</time></th><td><span data-rule="field:code" data-src="T6.e2">breaker_closed</span></td><td><span data-rule="field:subject" data-src="T6.e2">alder</span></td><td></td></tr>
+</tbody>
+</table>
+<h2>Attempts</h2>
+<table>
+<caption>Attempts in order</caption>
+<thead><tr><th scope="col">attempt</th><th scope="col">provider</th><th scope="col">model</th><th scope="col">started</th><th scope="col">finished</th><th scope="col">duration (ms)</th><th scope="col">outcome</th><th scope="col">input tokens</th><th scope="col">output tokens</th><th scope="col">reserved µUSD</th><th scope="col">cost µUSD</th><th scope="col">period</th><th scope="col">reserve seq</th><th scope="col">settle seq</th></tr></thead>
+<tbody>
+<tr><th scope="row"><data value="1" data-rule="field:attempt" data-src="T6.a1">1</data></th><td><span data-rule="field:provider" data-src="T6.a1">alder</span></td><td><span data-rule="field:model" data-src="T6.a1">alder-small</span></td><td><time datetime="2026-11-02T09:00:24.000Z" data-rule="field:started_ms" data-src="T6.a1">2026-11-02T09:00:24.000Z</time></td><td><time datetime="2026-11-02T09:00:24.400Z" data-rule="field:finished_ms" data-src="T6.a1">2026-11-02T09:00:24.400Z</time></td><td><data value="400" data-rule="duration" data-src="T6.a1">400</data></td><td><span data-rule="field:outcome" data-src="T6.a1">ok</span></td><td><data value="400" data-rule="field:input_tokens" data-src="T6.a1">400</data></td><td><data value="12" data-rule="field:output_tokens" data-src="T6.a1">12</data></td><td><data value="120" data-rule="field:reserved_micro" data-src="T6.a1">120</data></td><td><data value="90" data-rule="field:cost_micro" data-src="T6.a1">90</data></td><td><span data-rule="field:period" data-src="T6.a1">2026-11</span></td><td><a href="../ledger.html#L21"><data value="21" data-rule="field:reserve_seq" data-src="T6.a1">21</data></a></td><td><a href="../ledger.html#L22"><data value="22" data-rule="field:settle_seq" data-src="T6.a1">22</data></a></td></tr>
+</tbody>
+</table>
+</main>
+</body>
+</html>
