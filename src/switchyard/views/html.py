@@ -30,34 +30,90 @@ from switchyard.views.model import (
 TITLE_SUFFIX = "Switchyard views"
 
 # The palette as data (D-090): (selector, text colour, background colour). One light theme. The colour rules
-# of the style sheet are generated from this list and the focus outline colour; no other rule sets a colour.
+# of the style sheet are generated from this list, the rule colour and the focus outline colour; no other rule
+# sets a colour. Design tokens: docs/switchyard/DESIGN-BRIEF.md section 5 (D-118).
+INK = "#1b1f24"
+PAGE = "#f4f6f9"
+WHITE = "#ffffff"
+BAND = "#f8fafc"
+HEAD = "#e8edf3"
+LINK = "#0b4f9c"
+MUTED = "#4b5563"
+NAVY = "#12263f"
 PALETTE: tuple[tuple[str, str, str], ...] = (
-    ("body", "#1b1b1b", "#ffffff"),
-    ("a", "#0a4a85", "#ffffff"),
-    ("th a", "#0a4a85", "#eef1f4"),
+    ("body", INK, PAGE),
+    ("a", LINK, PAGE),
     (".label", "#5a3b00", "#fff3d1"),
+    ("nav.site", WHITE, NAVY),
+    ("nav.site .sub", "#9fb3c8", NAVY),
+    ("nav.site a", "#d5e0ee", NAVY),
+    ('nav.site a[aria-current="page"]', WHITE, "#22456f"),
+    ("main > h1 + p", MUTED, PAGE),
+    ("td", INK, WHITE),
+    ("td a", LINK, WHITE),
+    ("tbody tr:nth-child(even) td", INK, BAND),
+    ("tbody tr:nth-child(even) td a", LINK, BAND),
+    ("th", INK, HEAD),
+    ("th a", LINK, HEAD),
+    ("caption", MUTED, PAGE),
     (".banner", "#7d1010", "#fdecec"),
-    ("th", "#1b1b1b", "#eef1f4"),
-    ("caption", "#1b1b1b", "#ffffff"),
 )
-PAGE_BACKGROUND = "#ffffff"
+PAGE_BACKGROUND = PAGE
+RULE_COLOUR = "#d4dbe4"  # table and section lines; decorative, not text
 FOCUS_OUTLINE = "#a84f00"
 
 _LAYOUT = """\
-body { font-family: system-ui, sans-serif; line-height: 1.45; margin: 0 auto; padding: 1rem; }
+*, *::before, *::after { box-sizing: border-box; }
+body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 15px; line-height: 1.5; margin: 0; padding: 0; }
 .skip { position: absolute; left: -10000px; }
-.skip:focus { position: static; }
-.label, .banner { padding: 0.25rem 0.5rem; }
-nav ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 1rem; }
-table { border-collapse: collapse; margin: 0.5rem 0 1.5rem; }
-caption { text-align: left; font-weight: bold; padding: 0.25rem 0; }
-th, td { border: 1px solid; padding: 0.2rem 0.4rem; text-align: left; vertical-align: top; }
-td data, td time { white-space: nowrap; }
+.skip:focus { position: static; display: inline-block; margin: 0.5rem; }
+.label { margin: 0; padding: 0.4rem 1.5rem; font-size: 0.85rem; font-weight: 600; }
+nav.site { padding: 0.9rem 1.5rem 0; }
+nav.site .brand { margin: 0; font-size: 1.15rem; font-weight: 700; letter-spacing: 0.01em; }
+nav.site .sub { font-weight: 400; margin-left: 0.5rem; font-size: 0.9rem; }
+nav.site ul { list-style: none; margin: 0.7rem 0 0; padding: 0; display: flex; flex-wrap: wrap;
+  gap: 0.25rem; }
+nav.site a { display: inline-block; padding: 0.45rem 0.85rem; text-decoration: none;
+  border-radius: 6px 6px 0 0; font-weight: 500; }
+nav.site a:hover { text-decoration: underline; }
+main { max-width: 1240px; margin: 0 auto; padding: 1.5rem 1.5rem 3rem; }
+h1 { font-size: 1.75rem; line-height: 1.25; margin: 0.25rem 0 0.75rem; }
+h2 { font-size: 1.15rem; margin: 2rem 0 0.75rem; padding-top: 1.25rem; border-top: 1px solid; }
+h3 { font-size: 1rem; margin: 1.5rem 0 0.5rem; }
+main > h1 + p { margin: 0 0 0.25rem; font-size: 0.9rem; }
+main p, main ul { max-width: 72rem; }
+li { margin: 0.2rem 0; }
+.banner { padding: 0.6rem 0.9rem; border-left: 4px solid; border-radius: 4px; font-weight: 600; }
+main { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1.75rem; border: 1px solid;
+  font-size: 0.93rem; }
+caption { text-align: left; font-size: 0.78rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.06em; padding: 0.6rem 0.75rem; }
+th, td { border-bottom: 1px solid; padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
+thead th { font-size: 0.82rem; font-weight: 600; border-top: 1px solid; vertical-align: bottom; }
+tbody th { font-weight: 600; }
+td.num { text-align: right; }
+td { overflow-wrap: break-word; }
+data { font-variant-numeric: tabular-nums; }
+td data, td time, th time { white-space: nowrap; }
+tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+@media (max-width: 640px) {
+  .label, nav.site { padding-left: 1rem; padding-right: 1rem; }
+  main { padding: 1rem 1rem 2rem; }
+  h1 { font-size: 1.4rem; }
+}
+@media print {
+  nav.site ul, .skip { display: none; }
+  main { overflow: visible; }
+}
 """
 
 
 def color_rules() -> list[str]:
     rules = [f"{sel} {{ color: {fg}; background-color: {bg}; }}" for sel, fg, bg in PALETTE]
+    rules.append(f"table, th, td, h2, thead th {{ border-color: {RULE_COLOUR}; }}")
+    rules.append(f".banner {{ border-left-color: {PALETTE[-1][1]}; }}")
     rules.append(f":focus-visible {{ outline: 3px solid {FOCUS_OUTLINE}; outline-offset: 2px; }}")
     return rules
 
@@ -117,19 +173,24 @@ def table(t: Table) -> str:
     out = [f"<table>\n<caption>{inlines(t.caption)}</caption>\n<thead><tr>"]
     out += [f'<th scope="col">{static(h)}</th>' for h in t.headers]
     out.append("</tr></thead>\n<tbody>\n")
+    numeric = len(t.headers) > 2  # right-align numbers in grids, not in two-column field/value tables
     for index, row in enumerate(t.rows):
         row_id = t.row_ids[index] if index < len(t.row_ids) else None
         out.append(f'<tr id="{esc(row_id)}">' if row_id else "<tr>")
         for position, cell in enumerate(row):
-            out.append(_cell(cell, head=position == 0))
+            out.append(_cell(cell, head=position == 0, numeric=numeric))
         out.append("</tr>\n")
     out.append("</tbody>\n</table>\n")
     return "".join(out)
 
 
-def _cell(cell: Cell, *, head: bool) -> str:
+def _cell(cell: Cell, *, head: bool, numeric: bool) -> str:
     body = inlines(cell)
-    return f'<th scope="row">{body}</th>' if head else f"<td>{body}</td>"
+    if head:
+        return f'<th scope="row">{body}</th>'
+    if numeric and len(cell) == 1 and isinstance(cell[0], Num):
+        return f'<td class="num">{body}</td>'
+    return f"<td>{body}</td>"
 
 
 def block(b: Block) -> str:
@@ -155,10 +216,25 @@ NAV: tuple[tuple[str, str], ...] = (
 )
 
 
-def page(kind: str, h1: Sequence[Inline], blocks: Sequence[Block], depth: int) -> str:
-    """One whole page. ``depth`` is how many folders below the site root the page sits."""
+def _current(path: str | None) -> str | None:
+    """The nav entry for a page: itself, or the traces index for a request page."""
+    if path is None:
+        return None
+    return "traces/index.html" if path.startswith("traces/") else path
+
+
+def page(
+    kind: str, h1: Sequence[Inline], blocks: Sequence[Block], depth: int, path: str | None = None
+) -> str:
+    """One whole page. ``depth`` is how many folders below the site root the page sits; ``path`` (relative to
+    the site root) marks the current nav entry."""
     prefix = "../" * depth
-    nav = "".join(f'<li><a href="{esc(prefix + href)}">{static(name)}</a></li>' for href, name in NAV)
+    current = _current(path)
+    nav = "".join(
+        f'<li><a href="{esc(prefix + href)}"{' aria-current="page"' if href == current else ""}>'
+        f"{static(name)}</a></li>"
+        for href, name in NAV
+    )
     return (
         "<!DOCTYPE html>\n"
         '<html lang="en">\n<head>\n<meta charset="utf-8">\n'
@@ -167,7 +243,10 @@ def page(kind: str, h1: Sequence[Inline], blocks: Sequence[Block], depth: int) -
         f"<style>\n{style_sheet()}</style>\n</head>\n<body>\n"
         '<a class="skip" href="#main">Skip to main content</a>\n'
         f'<p class="label">{static(LABEL)}</p>\n'
-        f'<nav aria-label="Pages"><ul>{nav}</ul></nav>\n'
+        '<nav class="site" aria-label="Pages">\n'
+        '<p class="brand">Switchyard<span class="sub">Admin views</span></p>\n'
+        f"<ul>{nav}</ul>\n"
+        "</nav>\n"
         '<main id="main">\n'
         f"<h1>{inlines(h1)}</h1>\n" + "".join(block(b) for b in blocks) + "</main>\n</body>\n</html>\n"
     )
