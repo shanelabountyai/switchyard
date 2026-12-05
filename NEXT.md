@@ -1,5 +1,76 @@
 # NEXT: Switchyard
 
+## 2026-12-05: Phase 4 built (demo and closeout; unattended run, branch `phase-4`)
+
+**Phase 4 is built: `uv run switchyard demo --out demo-output` runs 4 of 4 beats offline, and a fresh clone of
+the pushed branch ran it with no network.** PR #7 had merged, so `phase-4` was cut from `main` `51f371a` and the
+draft PR is based on `main` (D-107). **Nothing is deployed. Every provider is a fake. No API key, no network call,
+no live model call. Prices are illustrative.** No dependency was added; `pyproject.toml`, `uv.lock`, `ci.yml`,
+`fixtures/` and every existing test are unchanged.
+
+### What was built
+
+| Path | What it is |
+|---|---|
+| `docs/switchyard/PHASE-4-PLAN.md` | Exit criteria Z1 to Z8, the beats, files, offline guarantee |
+| `src/switchyard/demo.py`, `cli.py` | `switchyard demo`: c02 (outage), c04/c05/c08/c09/c10 (budget), c13 (cache), the policy-diff fixtures (route change); writes ledger, traces and views per case |
+| `tests/test_demo.py` (11 tests), `examples/demo-transcript.txt` | End to end, golden values read from the case files, files named exist, offline, deterministic, exit 1 and 2, transcript byte-compare |
+| `README.md`, `docs/DEMO.md`, `docs/RELEASE_NOTES.md`, `docs/LINKEDIN_DRAFTS.md` | Closeout docs; drafts are "Drafted, unposted" |
+| `docs/switchyard/DECISIONS.md` | D-107 to D-117 |
+
+### Exit criteria
+
+| # | Met? | Evidence |
+|---:|---|---|
+| Z1 | met | `test_demo_runs_every_beat`; clean-clone run below, exit 0, "4 of 4 beats ok" |
+| Z2 | met | `test_every_case_matches_its_golden_file`, `test_key_outcomes_are_printed`; `git diff --exit-code origin/main -- fixtures/ tests/golden/ pyproject.toml uv.lock .github/`: exit 0 |
+| Z3 | met | `test_every_named_file_exists` |
+| Z4 | met | `test_demo_is_offline`; demo under `unshare -n` exit 0 |
+| Z5 | met | `test_demo_is_deterministic`, `test_committed_transcript_matches`; clean-clone `cmp` exit 0 |
+| Z6 | met, with one deviation | below: the clone used `--branch phase-4`, because the README's plain clone gives `main`, which has no demo until this PR merges |
+| Z7 | met after review fixes | independent review: 4 must-fix, 8 should-fix, all fixed (D-117) |
+| Z8 | local green; CI see the PR | gate below |
+
+### Gate
+
+Before (base `main` `51f371a`): `uv sync --locked` 0; ruff 0 ("All checks passed!", 110 files formatted); mypy 0
+(99 files); pytest 0, **726 passed**; example report 0; example views 0.
+After (`ff7995d`): `uv sync --locked` 0; ruff 0 (116 files formatted); mypy 0 (101 files); pytest 0, **737
+passed**; example report 0; example views 0.
+
+### Clean-clone proof (2026-12-05, in a fresh temp directory)
+
+```text
+$ git clone --branch phase-4 https://github.com/shanelabountyai/switchyard   # exit 0
+$ cd switchyard; git rev-parse --short HEAD                                     # ff7995d
+$ uv sync --locked                                                              # exit 0
+$ unshare -n uv run --offline switchyard demo --out demo-output                 # exit 0
+Fake providers, illustrative prices. Not deployed.
+...
+  4 of 4 beats ok; 74 files written under demo-output
+$ cmp demo.out examples/demo-transcript.txt                                     # exit 0
+$ unshare -n uv run switchyard demo --out demo-output-2                         # exit 0 (the README's exact demo command)
+```
+
+`unshare -n` runs the command in a network namespace with no route out (checked first: a socket connect from
+inside it fails with "Network is unreachable").
+
+### Not verified
+
+- A machine with only uv installed: this container already had Python and uv. uv fetching Python 3.12 was not exercised.
+- The README's plain `git clone` (default branch) runs the demo only after this PR merges.
+- No browser look at the demo's pages; no WCAG audit (D-090).
+- Yardstick's README, DEMO and RELEASE_NOTES were not readable (D-113); the docs use this repo's own format.
+- The reviewer did not re-review its fixes.
+
+### You:
+
+- You: review the PR; merge-if-green (D-076) applies if CI is green and no must-fix is open.
+- You: click through `docs/DEMO.md` after running the demo, opening `demo-output/c02-provider-outage/views/index.html`.
+- You: edit `docs/LINKEDIN_DRAFTS.md`; draft 2's career sentence is yours to confirm or cut. Nothing is posted.
+- You: the carried items stand: X20 and X21 (Yardstick, D-064), the "Shane to confirm" rows (D-012, D-014,
+  D-015, D-016, D-022 license, D-038, D-058 port 8600).
+
 ## 2026-12-05: Phase 3 built (unattended run, branch `phase-3`)
 
 **Phase 3 (admin views and reports) is built and tested offline: 19 of 19 exit criteria met, CI green on
