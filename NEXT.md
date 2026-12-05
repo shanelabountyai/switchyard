@@ -1,5 +1,54 @@
 # NEXT: Switchyard
 
+## 2026-12-05: Phase 3 plan written (unattended run, branch `phase-3-plan`)
+
+**Phase 3 plan written; next run builds Phase 3 on these defaults unless Shane changes a D-row.**
+
+This run wrote a plan and built nothing: no product code, no change to `pyproject.toml`, `uv.lock` or CI.
+**Nothing is deployed. Every provider is a fake. No API key, no network call, no live model call. Prices are
+illustrative.** PR #5 (Phase 2) was open and unmerged (head `732cf79`, CI green), so `phase-3-plan` was cut from
+`phase-2` and its draft PR is stacked on #5. It holds until #5 merges.
+
+### What was written
+
+| Path | What it is |
+|---|---|
+| `docs/switchyard/PHASE-3-PLAN.md` | The Phase 3 plan: 19 exit criteria (Y1 to Y19), the views and their provenance contract, changes to earlier modules (all additive), new modules, build order with files and acceptance, how the build stays offline, open items with defaults, "Not in Phase 3" |
+| `docs/switchyard/DECISIONS.md` | Rows D-077 to D-095 (19 rows). No earlier row edited. Numbering starts at D-077, not D-076, because `main` already holds D-076 (D-077) |
+| `docs/switchyard/PRD.md` | Three short annotations, each naming its row: 8.3 (D-086), 9 step 2 (D-088), 14 Phase 3 exit gate (D-081). No worked example, expected value or acceptance criterion changed |
+| `NEXT.md` | This section |
+
+### The choices that matter most
+
+- **Every number carries its source** (D-081): one helper writes every digit into `<data data-src data-rule>`;
+  a test fails on any visible digit without a source, and an independent derivation re-selects the lines and
+  recomputes the value (Y3, Y4).
+- **Unsettled holds become listable** (D-086): additive `explained_reserves` on `reconcile` and
+  `allow_unsettled` on `daily_rows`, both off by default, so Phase 1 behaviour and tests are unchanged.
+- **`sweep` writes a new file** (D-087), never in place, with a required `--now`.
+- **`policy diff` exits 1 when a sample's route changes** (D-088); hand-worked PD-01 changes `support-reply`
+  from `alder-medium` (18,000) to `alder-small` (1,800). Illustrative.
+- **No new dependency** (D-079): standard-library HTML, no JavaScript, no template engine.
+- **Build starts once #5 merges**; X20 and X21 carry as Phase 2 items (D-078).
+
+### Gate (this run, docs-only branch)
+
+See the pull request body for the exact output. `uv run pytest`: 574 passed (same as `phase-2`).
+
+### Independent review
+
+A fresh agent reviewed the plan: 6 must-fix, 9 should-fix, 6 nits. All were acted on (D-095). It did not
+re-review the fixes.
+
+### You:
+
+- You: decide D-065 option (a) (a `tests/conftest.py` that turns off Hypothesis's local-constant pool) and
+  merge #5. Phase 3 adds `src/` modules, which is exactly what made that test flaky; build step 1 measures it
+  with a stub and stops if it goes red.
+- You: skim `PHASE-3-PLAN.md` sections 2, 5.2 and 13. Change any default by adding a row that names it.
+- You: the Phase 2 items stand: X20 and X21 (Yardstick, D-064), port 8600 (D-058), and the "Shane to confirm"
+  rows (D-093).
+
 ## 2026-12-03: CI fix for PR #5 (unattended run)
 
 - Cause: `test_generator_reaches_every_path[outage]` (`tests/invariants/test_generators_reach.py:79`) never reached `bad_request_attempt` in the full suite, because Hypothesis draws local-module literals and `server/mapping.py` shifted the derandomized examples (D-065); the outage profile reached that path only by a rare random window.
