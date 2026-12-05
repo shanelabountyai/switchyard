@@ -115,3 +115,16 @@ def test_empty_ledger_sweeps_nothing(tmp_path: Path) -> None:
     out = tmp_path / "swept.jsonl"
     assert sweep_file(path, out, T0, TTL, dry_run=False) == []
     assert out.read_bytes() == b""
+
+
+def test_a_line_separator_inside_a_memo_is_not_a_line_break(tmp_path: Path) -> None:
+    """Review finding: canonical JSON keeps U+2028 as is, so the file is split on "\\n" only."""
+    ledger = Ledger()
+    ledger.adjust("support", 1_000, T0 - 10, "illustrative" + "\N{LINE SEPARATOR}" + "memo\u0085here")
+    ledger.reserve("support", "X", 1, 120, T0, team().budget)
+    path = tmp_path / "ledger.jsonl"
+    path.write_text(ledger.to_jsonl(), encoding="utf-8", newline="")
+    out = tmp_path / "swept.jsonl"
+    released = sweep_file(path, out, T0 + TTL, TTL, dry_run=False)
+    assert [e.ref_seq for e in released] == [2]
+    assert out.read_bytes().startswith(path.read_bytes())

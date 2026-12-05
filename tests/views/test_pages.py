@@ -142,3 +142,23 @@ def test_an_empty_data_directory_renders(tmp_path: Path) -> None:
     assert result.exit_code == 0, result.output
     page = parse(out.joinpath("index.html").read_text(encoding="utf-8"))
     assert [i.attrs["value"] for i in page.sourced if i.rule.startswith("count:")] == ["0", "0"]
+
+
+def test_a_time_past_year_9999_exits_2_not_a_traceback(tmp_path: Path) -> None:
+    """Review finding: an unbounded ts_ms used to raise OverflowError (exit 1) in views and report."""
+    data_dir = tmp_path / "far-future"
+    data_dir.mkdir()
+    line = (
+        '{"amount_micro":5,"kind":"adjustment","memo":"m","period":"2026-11","seq":1,"team":"support",'
+        '"ts_ms":1000000000000000}\n'
+    )
+    data_dir.joinpath("ledger.jsonl").write_text(line, encoding="utf-8")
+    data_dir.joinpath("traces.jsonl").write_text("", encoding="utf-8")
+    teams = str(ROOT / "fixtures" / "teams" / "illustrative-teams.yaml")
+    views = runner.invoke(
+        app, ["views", "--data-dir", str(data_dir), "--teams", teams, "--out", str(tmp_path / "o")]
+    )
+    assert views.exit_code == 2 and "ts_ms is past" in views.output
+    args = ["report", "--ledger", str(data_dir / "ledger.jsonl"), "--traces", str(data_dir / "traces.jsonl")]
+    report = runner.invoke(app, [*args, "--teams", teams])
+    assert report.exit_code == 2 and "ts_ms is past" in report.output

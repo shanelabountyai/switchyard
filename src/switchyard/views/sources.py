@@ -14,10 +14,14 @@ from pathlib import Path
 from pydantic import BaseModel, ValidationError
 
 from switchyard.cases import CaseError, load_case, run_case
+from switchyard.clock import format_utc, parse_utc
 from switchyard.config_io import ConfigError, load_teams_file, validation_message
 from switchyard.models import LedgerEntry, TeamConfig, Trace
 
 LEDGER_FILE = "ledger.jsonl"
+# The last millisecond the clock helpers can show (9999-12-31T23:59:59.999Z). A later time is bad input.
+MAX_TIME_MS = parse_utc("9999-12-31T23:59:59.999Z")
+_TIME_FIELDS = ("ts_ms", "arrived_ms", "finished_ms")
 TRACES_FILE = "traces.jsonl"
 
 
@@ -54,7 +58,7 @@ def from_case(path: Path) -> ViewInputs:
 
 def read_lines[M: BaseModel](path: Path, model: type[M]) -> tuple[M, ...]:
     if not path.is_file():
-        raise ConfigError(f"{path.name}: not found in the data directory")
+        raise ConfigError(f"{path.name}: not found")
     try:
         text = path.read_text(encoding="utf-8")
     except UnicodeDecodeError:
@@ -64,9 +68,19 @@ def read_lines[M: BaseModel](path: Path, model: type[M]) -> tuple[M, ...]:
         if not line.strip():
             continue
         try:
-            items.append(model.model_validate_json(line))
+            item = model.model_validate_json(line)
         except ValidationError as exc:
             raise ConfigError(validation_message(f"{path.name}: line {number}", exc)) from None
+        for name in _TIME_FIELDS:
+            value = getattr(item, name, None)
+            if isinstance(value, int) and value > MAX_TIME_MS:
+                raise ConfigError(f"{path.name}: line {number}: {name} is past {format_utc(MAX_TIME_MS)}")
+        if isinstance(item, Trace):
+            times = [e.at_ms for e in item.events]
+            times += [t for a in item.attempts for t in (a.started_ms, a.finished_ms)]
+            if any(t > MAX_TIME_MS for t in times):
+                raise ConfigError(f"{path.name}: line {number}: a time is past {format_utc(MAX_TIME_MS)}")
+        items.append(item)
     return tuple(items)
 
 

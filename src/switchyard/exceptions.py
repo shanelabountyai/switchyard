@@ -57,7 +57,9 @@ def _claimed_reserves(traces: Sequence[Trace]) -> set[int]:
 
 def _unsettled_releases(entries: Sequence[LedgerEntry]) -> list[tuple[LedgerEntry, LedgerEntry]]:
     """``(release, reserve)`` for each release with the ``unsettled`` flag whose ``ref_seq`` is a reserve."""
-    by_seq = {entry.seq: entry for entry in entries}
+    by_seq: dict[int, LedgerEntry] = {}
+    for entry in entries:
+        by_seq.setdefault(entry.seq, entry)  # a broken run may repeat a seq: the first entry wins (D-104)
     pairs: list[tuple[LedgerEntry, LedgerEntry]] = []
     for entry in entries:
         if entry.kind is not EntryKind.RELEASE or UNSETTLED not in entry.flags or entry.ref_seq is None:

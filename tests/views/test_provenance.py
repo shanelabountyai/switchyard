@@ -82,3 +82,42 @@ def test_the_derivation_catches_a_wrong_source_a_wrong_sum_and_a_wrong_text() ->
             except AssertionError:
                 failures += 1
         assert failures >= 1, old
+
+
+def test_every_expected_row_is_shown(every_site: list[sites.Site]) -> None:
+    """Review finding: Y3 and Y4 check each number shown; this checks that no budget, daily or provider row is
+    missing.
+
+    The expected rows are selected here from the inputs, independently of the view code.
+    """
+    from switchyard.clock import day_of
+    from switchyard.models import EntryKind
+
+    for site in every_site:
+        data = site.data
+        budgets = site.page("budgets.html")
+        shown = {(r[0].refs[0], r[0].text) for r in budgets.rows if r and r[0].rule == "key:period"}
+        expected = {(e.team, e.period) for e in data.entries}
+        assert len(shown) == len(expected), site.name
+        assert {text for _, text in shown} == {period for _, period in expected}, site.name
+        breakers = site.page("breakers.html")
+        providers = {a.provider for t in data.traces for a in t.attempts} | {
+            e.subject
+            for t in data.traces
+            for e in t.events
+            if e.code in ("probe", "breaker_opened", "breaker_closed")
+        }
+        summary = [r[0].text for r in breakers.rows if r and r[0].rule == "key:provider"]
+        assert sorted(set(summary)) == sorted(providers), site.name
+        assert len(summary) == len(set(summary)), site.name
+        if data.differences:
+            continue
+        daily = site.page("daily.html")
+        rows = {(r[1].text, r[0].text) for r in daily.rows if r and r[0].rule == "key:day"}
+        want = {(t.team, day_of(t.arrived_ms)) for t in data.traces}
+        want |= {
+            (e.team, day_of(e.ts_ms))
+            for e in data.entries
+            if e.kind in (EntryKind.RESERVE, EntryKind.ADJUSTMENT)
+        }
+        assert rows == want, site.name

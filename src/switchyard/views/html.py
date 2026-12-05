@@ -137,7 +137,7 @@ def block(b: Block) -> str:
         return f"<h{b.level}>{inlines(b.parts)}</h{b.level}>\n"
     if isinstance(b, Para):
         if b.banner:
-            return f'<p class="banner" role="alert">{inlines(b.parts)}</p>\n'
+            return f'<p class="banner" role="status">{inlines(b.parts)}</p>\n'
         return f"<p>{inlines(b.parts)}</p>\n"
     if isinstance(b, Bullets):
         items = "".join(f"<li>{inlines(item)}</li>\n" for item in b.items)

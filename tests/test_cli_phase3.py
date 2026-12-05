@@ -13,7 +13,7 @@ from typer.testing import CliRunner
 from switchyard.cli import app
 from switchyard.clock import format_utc
 from switchyard.labels import LABEL
-from tests.helpers import FIXTURES, ROOT
+from tests.helpers import FIXTURES, ROOT, team
 from tests.test_sweep import T0, TTL, ledger_file
 
 runner = CliRunner()
@@ -193,6 +193,13 @@ def test_phase3_commands_do_not_import_the_server(tmp_path: Path) -> None:
     import subprocess
     import sys
 
+    from tests.views.sites import write_teams_file
+
+    ledger, _ = ledger_file(tmp_path)
+    traces = tmp_path / "traces.jsonl"
+    traces.write_text("", encoding="utf-8")
+    teams = write_teams_file({"support": team()}, tmp_path / "teams.yaml")
+
     script = f"""
 import sys
 from typer.testing import CliRunner
@@ -205,10 +212,12 @@ codes = [
     r.invoke(app, ["policy", "diff", {POLICY!r}, {CHEAPER!r}, "--catalog", {CATALOG!r},
                    "--requests", {REQUESTS!r}]).exit_code,
     r.invoke(app, ["report", {OUTAGE!r}]).exit_code,
-    r.invoke(app, ["sweep", "--ledger", {str(tmp_path / "none.jsonl")!r}, "--policy", {POLICY!r},
-                   "--now", "2026-12-01T00:00:00.000Z", "--out", {str(tmp_path / "s.jsonl")!r}]).exit_code,
+    r.invoke(app, ["sweep", "--ledger", {str(ledger)!r}, "--policy", {POLICY!r},
+                   "--now", {_iso(T0 + TTL)!r}, "--out", {str(tmp_path / "s.jsonl")!r}]).exit_code,
+    r.invoke(app, ["report", "--ledger", {str(tmp_path / "s.jsonl")!r}, "--traces", {str(traces)!r},
+                   "--teams", {str(teams)!r}]).exit_code,
 ]
-assert codes == [0, 1, 0, 2], codes
+assert codes == [0, 1, 0, 0, 1], codes  # the swept test ledger still has a hold: report exits 1
 loaded = sorted(m for m in sys.modules if m == "werkzeug" or m.startswith(("werkzeug.", "switchyard.server")))
 print(loaded)
 """

@@ -38,7 +38,8 @@ def read_canonical_ledger(path: Path) -> tuple[bytes, list[LedgerEntry]]:
     if text and not text.endswith("\n"):
         raise SweepError(f"{path.name}: the last line has no newline")
     entries: list[LedgerEntry] = []
-    for number, line in enumerate(text.splitlines(), start=1):
+    lines = text.split("\n")[:-1] if text else []  # "\n" only: U+2028 may sit inside a canonical string
+    for number, line in enumerate(lines, start=1):
         if not line:
             raise SweepError(f"{path.name}: line {number} is blank")
         try:

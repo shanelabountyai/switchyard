@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from switchyard.clock import parse_utc
-from tests.views.htmlcheck import Page, Sourced
+from tests.views.htmlcheck import Page, Sourced, parse
 from tests.views.sites import CASE_BY_ID, case_site
 
 
@@ -46,12 +45,13 @@ def test_we_30_c02_daily_page() -> None:
 
 
 def test_we_08_to_11_c02_breaker_page() -> None:
-    page = case_site(CASE_BY_ID["c02-provider-outage"]).page("breakers.html")
-    timeline = [
-        (row[0].text, row[1].text)
-        for row in page.rows
-        if len(row) >= 2 and row[0].rule == "field:at_ms" and row[1].rule == "field:code"
-    ]
+    site = case_site(CASE_BY_ID["c02-provider-outage"])
+    page = site.page("breakers.html")
+    html = site.html["breakers.html"]
+    alder = html.split('Breaker timeline for provider <span data-rule="key:provider"', 1)[1]
+    assert alder.split(">", 1)[1].startswith("alder<")
+    timeline_table = parse(alder.split("</table>", 1)[0] + "</table>")
+    timeline = [(row[0].text, row[1].text) for row in timeline_table.rows if len(row) >= 2]
     assert timeline == [
         ("2026-11-02T09:00:02.050Z", "breaker_opened"),
         ("2026-11-02T09:00:03.000Z", "breaker_open_skip"),
@@ -105,4 +105,3 @@ def test_we_04_c01_no_route_trace_page() -> None:
         assert "No attempts." in text
         assert not [i for i in page.sourced if i.rule == "field:started_ms"]
     assert found
-    assert parse_utc("2026-11-02T09:00:00.000Z") > 0

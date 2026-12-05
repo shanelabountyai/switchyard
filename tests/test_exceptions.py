@@ -174,3 +174,17 @@ def test_known_limit_an_earlier_settle_of_the_unfinished_request_stays_a_differe
 
 def test_policy_ttl_is_the_one_the_run_uses() -> None:
     assert policy().engine.reservation_ttl_ms == TTL
+
+
+def test_a_repeated_seq_resolves_to_the_first_entry_as_the_views_do() -> None:
+    """Review finding: in a broken run that repeats a seq, the first entry with that seq is the one used."""
+    _, traces, entries = _unfinished()
+    reserve = _b_reserve(entries)
+    impostor = LedgerEntry(
+        seq=reserve.seq, ts_ms=reserve.ts_ms, team="support", period=reserve.period,
+        kind=EntryKind.ADJUSTMENT, amount_micro=1, memo="illustrative impostor",
+    )  # fmt: skip
+    index = entries.index(reserve)
+    broken = [*entries[:index], impostor, *entries[index:]]
+    assert unsettled_reserve_seqs(traces, broken) == frozenset()
+    assert section(traces, broken).holds == ()
