@@ -2,8 +2,8 @@
 
 ## 2026-12-05: Phase 3 built (unattended run, branch `phase-3`)
 
-**Phase 3 (admin views and reports) is built and tested offline: 19 of 19 exit criteria met locally; Y1 also
-needs the PR's CI (see the PR).** It holds until #5 (Phase 2) and #6 (the plan) merge: `phase-3` was cut from
+**Phase 3 (admin views and reports) is built and tested offline: 19 of 19 exit criteria met, CI green on
+`db452a2` (PR #7).** It holds until #5 (Phase 2) and #6 (the plan) merge: `phase-3` was cut from
 the `phase-3-plan` head `42e4bf7` because neither had merged (D-098). **Nothing is deployed. Every provider is
 a fake. No API key, no network call, no live model call. Prices are illustrative.** No dependency was added;
 `pyproject.toml` and `uv.lock` are unchanged.
@@ -26,7 +26,7 @@ a fake. No API key, no network call, no live model call. Prices are illustrative
 
 | # | Met? | Evidence |
 |---:|---|---|
-| Y1 | met locally; CI on the PR | gate below; `test_generators_reach` passes unedited |
+| Y1 | met | gate below; CI `check` green on `db452a2` (push and pull_request runs, 726 passed); `test_generators_reach` passes unedited |
 | Y2 | met against the base | the Y2 `git diff --exit-code` against `origin/phase-3-plan`: exit 0; `git diff --stat -- tests/`: 18 files added, 0 modified. Against `main` it lists Phase 2's own files until #5 merges (D-098) |
 | Y3 | met | `tests/views/test_provenance.py::test_every_digit_has_a_source` (15 cases, a served c02 run, a stopped run, a swept run) |
 | Y4 | met | `test_every_number_is_derived`; `test_the_derivation_catches_a_wrong_source_a_wrong_sum_and_a_wrong_text`; `test_every_expected_row_is_shown` |
@@ -49,7 +49,8 @@ a fake. No API key, no network call, no live model call. Prices are illustrative
 ### Gate
 
 Before (base `42e4bf7`): `uv sync --locked` 0; ruff 0 (83 files formatted); mypy 0 (72 files); pytest 0, **574
-passed**; example report 0. After: see the PR body for the final run (726 passed at the review-fix commit).
+passed**; example report 0. After (`db452a2`): all 0; ruff 110 files; mypy 99 files; **726 passed**; example
+report 0; example views 0.
 D-065 stub measurement (build step 1): 574 passed with a stub of view-like literals loaded (D-098).
 
 ### Not verified
