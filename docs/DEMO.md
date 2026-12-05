@@ -1,11 +1,12 @@
 # Switchyard demo
 
-Ten minutes, offline, from a clean clone. **Fake providers, illustrative prices. Not deployed.** Every number
-below was printed by `uv run switchyard demo --out demo-output` on 2026-12-05 and is in
+Offline, from a clean clone; ten minutes is the plan's target, not a measurement. **Fake providers, illustrative
+prices. Not deployed.** Every number below was printed by `uv run switchyard demo --out demo-output` on
+2026-12-05, or is simple arithmetic on printed numbers (such as 7900 + 120 = 8020). The output is in
 [`examples/demo-transcript.txt`](../examples/demo-transcript.txt), which `tests/test_demo.py` regenerates and
 compares byte for byte. Amounts are µUSD (1 USD = 1,000,000 µUSD); times are milliseconds after the case start.
 
-Each stop says what to look at, what it proves, and what verifies it.
+Each stop says what to look at, what it shows, and what verifies it.
 
 ## Stop 0: run it
 

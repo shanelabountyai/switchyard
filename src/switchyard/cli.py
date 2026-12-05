@@ -317,6 +317,7 @@ def demo(
         result = run_demo(fixtures, out)
     except (ConfigError, CaseError, SiteError, OSError) as exc:
         typer.echo(f"error: {exc}", err=True)
+        typer.echo("hint: run from the repository root, or pass --fixtures", err=True)
         raise typer.Exit(2) from None
     typer.echo(render(result), nl=False)
     raise typer.Exit(0 if all(result.beats_ok()) else 1)

@@ -10,6 +10,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 from typer.testing import CliRunner
@@ -108,17 +109,20 @@ def test_key_outcomes_are_printed(tmp_path: Path) -> None:
     ) in text
     assert "t=2050: breaker_opened alder" in text and "t=24400: breaker_closed alder" in text
     assert "t=3000: breaker_open_skip alder-small" in text
-    # Budget: every refusal and every flag the golden files expect is printed on its request line.
+    # Budget: each request's own block states the golden status, flags and every refused amount.
     for run in result.budget:
         case = run.result.loaded.case
         assert isinstance(case, SequentialCase)
-        for item in case.requests:
+        block = text.split(f"-- {run.case_id}:", 1)[1].split("\n  -- ", 1)[0].split("\n== ", 1)[0]
+        for n, item in enumerate(case.requests, start=1):
+            request_id = item.request["request_id"]
+            own = block.split(f"  {request_id} (trace line {n})", 1)[1].split("page: ", 1)[0]
             flags = ",".join(sorted(item.expect.flags)) or "-"
-            assert f"{item.expect.status.value}, cache" in text
-            assert f"flags {flags}" in text
-            for event in item.expect.events:
-                if event.startswith("budget_refused:"):
-                    assert f"reserve {event.split(':', 1)[1]} on top of" in text, (run.case_id, event)
+            assert own.startswith(f" arrived t={item.at_ms} ms: {item.expect.status.value}, cache"), own
+            assert f"flags {flags}\n" in own, (run.case_id, item.we)
+            refused = [e.split(":", 1)[1] for e in item.expect.events if e.startswith("budget_refused:")]
+            printed = re.findall(r"budget refused \S+: reserve (\d+) on top of", own)
+            assert printed == refused, (run.case_id, item.we)
     # Cache: two hits, each avoiding the golden avoided_micro.
     cache = load_case(FIXTURES / "cases" / f"{CACHE_CASE}.yaml").case
     assert isinstance(cache, SequentialCase)
@@ -183,6 +187,24 @@ def test_refuses_a_folder_that_is_not_empty(tmp_path: Path, monkeypatch: pytest.
     assert code == 2
     assert "not an empty directory" in output
     assert sorted(p.name for p in (tmp_path / OUT).iterdir()) == ["keep.txt"]
+
+
+def test_a_golden_mismatch_is_exit_1(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """If a case no longer matches its golden file, the beat is FAILED and the demo exits 1."""
+    import switchyard.demo as demo_module
+    from switchyard.cases import run_case as real  # demo.py imports it by name, so it is patched there
+
+    def broken(loaded: Any) -> Any:
+        result = real(loaded)
+        if loaded.case.id == CACHE_CASE:
+            result.mismatches.append(("WE-25", "injected mismatch"))
+        return result
+
+    monkeypatch.setattr(demo_module, "run_case", broken)
+    code, output = _cli(monkeypatch, tmp_path)
+    assert code == 1
+    assert "  cache hit: FAILED" in output and "MISMATCH injected mismatch" in output
+    assert "3 of 4 beats ok" in output
 
 
 def test_bad_fixtures_path_is_exit_2(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

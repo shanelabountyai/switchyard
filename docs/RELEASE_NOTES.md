@@ -1,8 +1,8 @@
 # Switchyard release notes
 
 **Not deployed, in every entry.** Every provider is a fake; there is no API key, no network call and no live
-model call; prices are illustrative. There is no tag and no GitHub release; `pyproject.toml` says `0.1.0` and
-has not changed since Phase 1. "Merged" below means merged into `main` of this repository, nothing more.
+model call; prices are illustrative. There is no tag and no GitHub release; the version in `pyproject.toml` is still
+`0.1.0`; its only change since Phase 1 is the Werkzeug pin (D-048). "Merged" below means merged into `main` of this repository, nothing more.
 
 Each pull request and merge commit was checked with `git log -1 <commit>` and the GitHub pulls API on
 2026-12-05. Test counts are the `uv run pytest` totals recorded in `NEXT.md` by the run that built each phase.
@@ -11,10 +11,10 @@ Each pull request and merge commit was checked with `git log -1 <commit>` and th
 
 - Pull request: "switchyard: Phase 4 (demo and closeout)", branch `phase-4`, draft, **not merged** when written.
 - Added: `switchyard demo` (`src/switchyard/demo.py`): four beats from existing golden cases and fixtures, run
-  offline under a fake clock; `tests/test_demo.py` (10 tests); `examples/demo-transcript.txt`; this file, the
+  offline under a fake clock; `tests/test_demo.py` (11 tests); `examples/demo-transcript.txt`; this file, the
   README rewrite, `docs/DEMO.md`, `docs/LINKEDIN_DRAFTS.md`; D-107 onward.
 - No engine change, no fixture or golden value change, no dependency change.
-- Tests: 736 passed (726 before).
+- Tests: 737 passed (726 before).
 
 ## Phase 3: admin views and reports (not deployed)
 
