@@ -22,6 +22,8 @@ from switchyard.policy_diff import to_json as policy_diff_json
 from switchyard.report import render_json, render_markdown
 from switchyard.sweep import SweepError, sweep_file
 from switchyard.trace import to_jsonl
+from switchyard.views.render import SiteError, render_site, write_site
+from switchyard.views.sources import from_case, from_data_dir
 
 app = typer.Typer(
     help="Switchyard engines over golden case files. Fake providers and illustrative prices only.",
@@ -224,3 +226,35 @@ def policy_diff_command(
         raise typer.Exit(2) from None
     typer.echo(render_policy_diff(diff), nl=False)
     raise typer.Exit(1 if diff.any_changed else 0)
+
+
+@app.command()
+def views(
+    out: Annotated[Path, typer.Option(help="Folder for the pages; must not exist or must be empty.")],
+    case: Annotated[Path | None, typer.Option(help="A case file, run in process.")] = None,
+    data_dir: Annotated[
+        Path | None, typer.Option(help="A switchyard serve data directory (ledger.jsonl, traces.jsonl).")
+    ] = None,
+    teams: Annotated[Path | None, typer.Option(help="The teams file for --data-dir (D-073 shape).")] = None,
+) -> None:
+    """Write static HTML views. Exit 0 when written, even if reconcile finds differences (a banner says so);
+    exit 2 on bad input (D-085)."""
+    try:
+        if (case is None) == (data_dir is None):
+            raise ConfigError("give exactly one of --case and --data-dir")
+        if case is not None:
+            if teams is not None:
+                raise ConfigError("--teams goes with --data-dir; a case holds its own teams")
+            inputs = from_case(case)
+        else:
+            assert data_dir is not None
+            if teams is None:
+                raise ConfigError("--data-dir needs --teams")
+            inputs = from_data_dir(data_dir, teams)
+        site = render_site(inputs)
+        write_site(site, out)
+    except (ConfigError, SiteError, OSError) as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(2) from None
+    typer.echo(LABEL)
+    typer.echo(f"wrote {len(site)} pages for {inputs.label}")
