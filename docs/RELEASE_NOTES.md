@@ -47,8 +47,8 @@ Each pull request and merge commit was checked with `git log -1 <commit>` and th
 ## Known gaps (all phases)
 
 - Phase 2 exit criteria X20 and X21 are open (D-064).
-- The "Shane to confirm" rows keep their defaults: D-012, D-014, D-015, D-016, D-022 (no license chosen), D-038,
-  D-058 (port 8600).
+- The "Shane to confirm" rows were answered on 2026-12-07 (D-121 to D-127): every default kept, MIT license
+  added, AC-C2's condition written into the PRD, port 8600 confirmed.
 - No browser, screen-reader or WCAG audit of the views; seven automated accessibility checks only (D-090).
 - No load, throughput, latency or cost-saving measurement, and none is claimed.
 - Single-process ledger lock; no shared store (PRD Q13). Not built: semantic caching, streaming, real providers.
