@@ -1,6 +1,8 @@
 # Switchyard: technical write-up
 
-Written 2026-12-08 at closeout, from `main` at `e522097`. **Fake providers, illustrative prices. Not deployed.**
+Written 2026-12-08 at closeout, from `main` at `e522097`. `main` has since moved to `d54ed2d` (PR #9, admin page
+styling only); the test and type-check counts below were re-run on the closure branch after that merge and did not
+change. **Fake providers, illustrative prices. Not deployed.**
 Every count below comes from a command run on that commit (named), the PRD, or `DECISIONS.md`. For the
 step-by-step demo, see [`DEMO.md`](DEMO.md); for the plain-language summary, see [`EXEC_BRIEF.md`](EXEC_BRIEF.md).
 
