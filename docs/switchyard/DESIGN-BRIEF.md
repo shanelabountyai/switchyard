@@ -55,8 +55,9 @@ a finance reviewer would trust, not a marketing page.
 | Label | `#5a3b00` on `#fff3d1` | The honesty label |
 | Banner | `#7d1010` on `#fdecec` | Reconcile differences |
 | Focus | `#a84f00`, 3px outline | Keyboard focus |
+| Focus in the header | `#ffc46b`, 3px outline, inset 3px | Keyboard focus on a nav tab: 9.72:1 on the navy band, 6.22:1 on the current tab (D-130) |
 
-Type: system UI stack; body 15px / 1.5; h1 1.75rem; h2 1.15rem with a rule above; captions 0.8rem small caps
+Type: system UI stack; body 15px / 1.5; h1 1.75rem; h2 1.15rem with a rule above; captions 0.78rem small caps
 style (uppercase, letter-spaced, muted). Numbers use tabular figures (`font-variant-numeric: tabular-nums`).
 Spacing on a 4px grid. Content width up to 1240px, 24px side padding (16px on a phone).
 
@@ -67,24 +68,24 @@ Spacing on a 4px grid. Content width up to 1240px, 24px side padding (16px on a 
   is marked with `aria-current="page"` and a lighter tab. On a request page, "Traces" is current.
 - **Page head**: h1, then the source line and the reconcile line in muted text. A reconcile difference keeps the
   red banner.
-- **Tables**: white, light rules, header row tinted, every other row banded, cells padded 6px 10px. A cell that
+- **Tables**: white, light rules, header row tinted, every other row banded, cells padded 0.4rem 0.6rem. A cell that
   holds one number is right-aligned with tabular figures, in grids only (a two-column field and value table keeps
   values left-aligned). Header text wraps so most tables fit the width. A table still wider than the screen
   scrolls inside `main`, not the whole page: a wrapper `<div>` per table was tried and dropped, because the
   escaping test's closed list of tags (`tests/views/test_escaping.py`, unedited) has no `div` (D-119). Long
   values break only where they would overflow.
 - **Section headings**: h2 with a rule above and space before, so each table group reads as a section.
-- **Print**: header band and label print as plain text; no banding.
+- **Print**: header band and label print as plain text (ink on white, D-131); no banding.
 
 ## 7. Per page
 
 | Page | Change beyond the shared components |
 |---|---|
 | Overview | Same blocks; the pages list reads as a short menu |
-| Budgets | Wide table scrolls in its box; numbers right-aligned so spent, limits and remaining line up |
+| Budgets | Wide table scrolls inside the page body (D-119); numbers right-aligned so spent, limits and remaining line up |
 | Ledger | Row anchors `#L<seq>` keep working; banding makes long ledgers readable |
 | Breakers | Timeline and counts tables right-align their counts |
-| Request page | Attempts table scrolls in its box; config hash wraps |
+| Request page | Attempts table scrolls inside the page body (D-119); config hash wraps anywhere (D-131) |
 | Daily report | Numbers right-aligned so columns compare |
 
 ## 8. Not in this pass
