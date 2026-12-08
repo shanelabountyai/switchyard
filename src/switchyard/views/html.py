@@ -47,7 +47,7 @@ PALETTE: tuple[tuple[str, str, str], ...] = (
     ("nav.site", WHITE, NAVY),
     ("nav.site .sub", "#9fb3c8", NAVY),
     ("nav.site a", "#d5e0ee", NAVY),
-    ('nav.site a[aria-current="page"]', WHITE, "#22456f"),
+    ("nav.site a[aria-current]", WHITE, "#22456f"),
     ("main > h1 + p", MUTED, PAGE),
     ("td", INK, WHITE),
     ("td a", LINK, WHITE),
@@ -61,6 +61,9 @@ PALETTE: tuple[tuple[str, str, str], ...] = (
 PAGE_BACKGROUND = PAGE
 RULE_COLOUR = "#d4dbe4"  # table and section lines; decorative, not text
 FOCUS_OUTLINE = "#a84f00"
+FOCUS_ON_NAV = (
+    "#ffc46b"  # focus outline inside the navy header: 9.72:1 on NAVY, 6.22:1 on the current tab (D-130)
+)
 
 _LAYOUT = """\
 *, *::before, *::after { box-sizing: border-box; }
@@ -95,6 +98,7 @@ thead th { font-size: 0.82rem; font-weight: 600; border-top: 1px solid; vertical
 tbody th { font-weight: 600; }
 td.num { text-align: right; }
 td { overflow-wrap: break-word; }
+td span[data-rule="field:config_version"] { overflow-wrap: anywhere; }
 data { font-variant-numeric: tabular-nums; }
 td data, td time, th time { white-space: nowrap; }
 tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
@@ -115,6 +119,9 @@ def color_rules() -> list[str]:
     rules.append(f"table, th, td, h2, thead th {{ border-color: {RULE_COLOUR}; }}")
     rules.append(f".banner {{ border-left-color: {PALETTE[-1][1]}; }}")
     rules.append(f":focus-visible {{ outline: 3px solid {FOCUS_OUTLINE}; outline-offset: 2px; }}")
+    rules.append(f"nav.site a:focus-visible {{ outline-color: {FOCUS_ON_NAV}; outline-offset: -3px; }}")
+    print_nav = "nav.site, nav.site .sub, nav.site a, nav.site a[aria-current]"
+    rules.append(f"@media print {{ {print_nav} {{ color: {INK}; background-color: {WHITE}; }} }}")
     return rules
 
 
@@ -223,6 +230,13 @@ def _current(path: str | None) -> str | None:
     return "traces/index.html" if path.startswith("traces/") else path
 
 
+def _aria_current(href: str, current: str | None, path: str | None) -> str:
+    """``page`` on the page's own nav entry; ``true`` on Traces from a request page (not that page)."""
+    if href != current:
+        return ""
+    return ' aria-current="page"' if href == path else ' aria-current="true"'
+
+
 def page(
     kind: str, h1: Sequence[Inline], blocks: Sequence[Block], depth: int, path: str | None = None
 ) -> str:
@@ -231,8 +245,7 @@ def page(
     prefix = "../" * depth
     current = _current(path)
     nav = "".join(
-        f'<li><a href="{esc(prefix + href)}"{' aria-current="page"' if href == current else ""}>'
-        f"{static(name)}</a></li>"
+        f'<li><a href="{esc(prefix + href)}"{_aria_current(href, current, path)}>{static(name)}</a></li>'
         for href, name in NAV
     )
     return (
