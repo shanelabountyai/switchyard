@@ -37,6 +37,7 @@ thead th { font-size: 0.82rem; font-weight: 600; border-top: 1px solid; vertical
 tbody th { font-weight: 600; }
 td.num { text-align: right; }
 td { overflow-wrap: break-word; }
+td span[data-rule="field:config_version"] { overflow-wrap: anywhere; }
 data { font-variant-numeric: tabular-nums; }
 td data, td time, th time { white-space: nowrap; }
 tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
@@ -55,7 +56,7 @@ a { color: #0b4f9c; background-color: #f4f6f9; }
 nav.site { color: #ffffff; background-color: #12263f; }
 nav.site .sub { color: #9fb3c8; background-color: #12263f; }
 nav.site a { color: #d5e0ee; background-color: #12263f; }
-nav.site a[aria-current="page"] { color: #ffffff; background-color: #22456f; }
+nav.site a[aria-current] { color: #ffffff; background-color: #22456f; }
 main > h1 + p { color: #4b5563; background-color: #f4f6f9; }
 td { color: #1b1f24; background-color: #ffffff; }
 td a { color: #0b4f9c; background-color: #ffffff; }
@@ -68,6 +69,8 @@ caption { color: #4b5563; background-color: #f4f6f9; }
 table, th, td, h2, thead th { border-color: #d4dbe4; }
 .banner { border-left-color: #7d1010; }
 :focus-visible { outline: 3px solid #a84f00; outline-offset: 2px; }
+nav.site a:focus-visible { outline-color: #ffc46b; outline-offset: -3px; }
+@media print { nav.site, nav.site .sub, nav.site a, nav.site a[aria-current] { color: #1b1f24; background-color: #ffffff; } }
 </style>
 </head>
 <body>
@@ -75,7 +78,7 @@ table, th, td, h2, thead th { border-color: #d4dbe4; }
 <p class="label">Fake providers, illustrative prices. Not deployed.</p>
 <nav class="site" aria-label="Pages">
 <p class="brand">Switchyard<span class="sub">Admin views</span></p>
-<ul><li><a href="../index.html">Overview</a></li><li><a href="../budgets.html">Budgets</a></li><li><a href="../ledger.html">Ledger</a></li><li><a href="../breakers.html">Breakers</a></li><li><a href="../traces/index.html" aria-current="page">Traces</a></li><li><a href="../daily.html">Daily report</a></li></ul>
+<ul><li><a href="../index.html">Overview</a></li><li><a href="../budgets.html">Budgets</a></li><li><a href="../ledger.html">Ledger</a></li><li><a href="../breakers.html">Breakers</a></li><li><a href="../traces/index.html" aria-current="true">Traces</a></li><li><a href="../daily.html">Daily report</a></li></ul>
 </nav>
 <main id="main">
 <h1>Trace <span data-rule="field:request_id" data-src="T1">r1</span></h1>
