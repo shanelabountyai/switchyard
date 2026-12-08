@@ -3,7 +3,7 @@
 **Drafted, unposted.** Two drafts for Shane to edit. Each is built on one decision row and uses only numbers the
 demo prints (`examples/demo-transcript.txt`). Switchyard is a sample build on fake providers with illustrative
 prices; it is not deployed and has no users or clients. Read each out loud before posting; change anything that
-does not sound like you. The career sentence in draft 2 is yours to confirm or cut.
+does not sound like you.
 
 ## Draft 1: the retry budget (D-010)
 
@@ -31,8 +31,7 @@ How does your stack stop a slow provider from turning into a retry storm?
 
 The fastest way to lose a finance reviewer is a dashboard number nobody can trace.
 
-I've spent a lot of my career getting marketing spend into a shape finance would sign off on. The lesson that
-stuck: a total is only as good as your ability to point at the lines under it.
+A total is only as good as your ability to point at the lines under it.
 
 So when I built the admin views for Switchyard, a sample LLM gateway on fake providers, I made one rule: every
 number on a page carries a reference to the ledger or trace lines it came from, and a test recomputes each one

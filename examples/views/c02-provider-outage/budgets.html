@@ -5,29 +5,81 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Budgets · Switchyard views</title>
 <style>
-body { font-family: system-ui, sans-serif; line-height: 1.45; margin: 0 auto; padding: 1rem; }
+*, *::before, *::after { box-sizing: border-box; }
+body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 15px; line-height: 1.5; margin: 0; padding: 0; }
 .skip { position: absolute; left: -10000px; }
-.skip:focus { position: static; }
-.label, .banner { padding: 0.25rem 0.5rem; }
-nav ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 1rem; }
-table { border-collapse: collapse; margin: 0.5rem 0 1.5rem; }
-caption { text-align: left; font-weight: bold; padding: 0.25rem 0; }
-th, td { border: 1px solid; padding: 0.2rem 0.4rem; text-align: left; vertical-align: top; }
-td data, td time { white-space: nowrap; }
-body { color: #1b1b1b; background-color: #ffffff; }
-a { color: #0a4a85; background-color: #ffffff; }
-th a { color: #0a4a85; background-color: #eef1f4; }
+.skip:focus { position: static; display: inline-block; margin: 0.5rem; }
+.label { margin: 0; padding: 0.4rem 1.5rem; font-size: 0.85rem; font-weight: 600; }
+nav.site { padding: 0.9rem 1.5rem 0; }
+nav.site .brand { margin: 0; font-size: 1.15rem; font-weight: 700; letter-spacing: 0.01em; }
+nav.site .sub { font-weight: 400; margin-left: 0.5rem; font-size: 0.9rem; }
+nav.site ul { list-style: none; margin: 0.7rem 0 0; padding: 0; display: flex; flex-wrap: wrap;
+  gap: 0.25rem; }
+nav.site a { display: inline-block; padding: 0.45rem 0.85rem; text-decoration: none;
+  border-radius: 6px 6px 0 0; font-weight: 500; }
+nav.site a:hover { text-decoration: underline; }
+main { max-width: 1240px; margin: 0 auto; padding: 1.5rem 1.5rem 3rem; }
+h1 { font-size: 1.75rem; line-height: 1.25; margin: 0.25rem 0 0.75rem; }
+h2 { font-size: 1.15rem; margin: 2rem 0 0.75rem; padding-top: 1.25rem; border-top: 1px solid; }
+h3 { font-size: 1rem; margin: 1.5rem 0 0.5rem; }
+main > h1 + p { margin: 0 0 0.25rem; font-size: 0.9rem; }
+main p, main ul { max-width: 72rem; }
+li { margin: 0.2rem 0; }
+.banner { padding: 0.6rem 0.9rem; border-left: 4px solid; border-radius: 4px; font-weight: 600; }
+main { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1.75rem; border: 1px solid;
+  font-size: 0.93rem; }
+caption { text-align: left; font-size: 0.78rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.06em; padding: 0.6rem 0.75rem; }
+th, td { border-bottom: 1px solid; padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
+thead th { font-size: 0.82rem; font-weight: 600; border-top: 1px solid; vertical-align: bottom; }
+tbody th { font-weight: 600; }
+td.num { text-align: right; }
+td { overflow-wrap: break-word; }
+td span[data-rule="field:config_version"] { overflow-wrap: anywhere; }
+data { font-variant-numeric: tabular-nums; }
+td data, td time, th time { white-space: nowrap; }
+tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+@media (max-width: 640px) {
+  .label, nav.site { padding-left: 1rem; padding-right: 1rem; }
+  main { padding: 1rem 1rem 2rem; }
+  h1 { font-size: 1.4rem; }
+}
+@media print {
+  nav.site ul, .skip { display: none; }
+  main { overflow: visible; }
+}
+body { color: #1b1f24; background-color: #f4f6f9; }
+a { color: #0b4f9c; background-color: #f4f6f9; }
 .label { color: #5a3b00; background-color: #fff3d1; }
+nav.site { color: #ffffff; background-color: #12263f; }
+nav.site .sub { color: #9fb3c8; background-color: #12263f; }
+nav.site a { color: #d5e0ee; background-color: #12263f; }
+nav.site a[aria-current] { color: #ffffff; background-color: #22456f; }
+main > h1 + p { color: #4b5563; background-color: #f4f6f9; }
+td { color: #1b1f24; background-color: #ffffff; }
+td a { color: #0b4f9c; background-color: #ffffff; }
+tbody tr:nth-child(even) td { color: #1b1f24; background-color: #f8fafc; }
+tbody tr:nth-child(even) td a { color: #0b4f9c; background-color: #f8fafc; }
+th { color: #1b1f24; background-color: #e8edf3; }
+th a { color: #0b4f9c; background-color: #e8edf3; }
+caption { color: #4b5563; background-color: #f4f6f9; }
 .banner { color: #7d1010; background-color: #fdecec; }
-th { color: #1b1b1b; background-color: #eef1f4; }
-caption { color: #1b1b1b; background-color: #ffffff; }
+table, th, td, h2, thead th { border-color: #d4dbe4; }
+.banner { border-left-color: #7d1010; }
 :focus-visible { outline: 3px solid #a84f00; outline-offset: 2px; }
+nav.site a:focus-visible { outline-color: #ffc46b; outline-offset: -3px; }
+@media print { nav.site, nav.site .sub, nav.site a, nav.site a[aria-current] { color: #1b1f24; background-color: #ffffff; } }
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to main content</a>
 <p class="label">Fake providers, illustrative prices. Not deployed.</p>
-<nav aria-label="Pages"><ul><li><a href="index.html">Overview</a></li><li><a href="budgets.html">Budgets</a></li><li><a href="ledger.html">Ledger</a></li><li><a href="breakers.html">Breakers</a></li><li><a href="traces/index.html">Traces</a></li><li><a href="daily.html">Daily report</a></li></ul></nav>
+<nav class="site" aria-label="Pages">
+<p class="brand">Switchyard<span class="sub">Admin views</span></p>
+<ul><li><a href="index.html">Overview</a></li><li><a href="budgets.html" aria-current="page">Budgets</a></li><li><a href="ledger.html">Ledger</a></li><li><a href="breakers.html">Breakers</a></li><li><a href="traces/index.html">Traces</a></li><li><a href="daily.html">Daily report</a></li></ul>
+</nav>
 <main id="main">
 <h1>Budgets</h1>
 <p>Source: <span data-rule="label" data-src="S">c02-provider-outage</span></p>
@@ -38,7 +90,7 @@ caption { color: #1b1b1b; background-color: #ffffff; }
 <caption>Budget by period for team <span data-rule="limit:team" data-src="K1.team">support</span></caption>
 <thead><tr><th scope="col">period</th><th scope="col">spent µUSD</th><th scope="col">held µUSD</th><th scope="col">committed µUSD</th><th scope="col">soft limit µUSD</th><th scope="col">hard limit µUSD</th><th scope="col">overage policy</th><th scope="col">overage cap µUSD</th><th scope="col">ceiling µUSD</th><th scope="col">remaining µUSD (hard limit minus spent)</th><th scope="col">adjustments µUSD</th><th scope="col">reserves above the soft limit</th><th scope="col">reserves above the hard limit</th><th scope="col">unsettled releases</th></tr></thead>
 <tbody>
-<tr><th scope="row"><span data-rule="key:period" data-src="L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 L11 L12 L13 L14 L15 L16 L17 L18 L19 L20 L21 L22">2026-11</span></th><td><data value="650" data-rule="spent" data-src="L2 L4 L6 L8 L10 L12 L14 L16 L18 L20 L22">650</data></td><td><data value="0" data-rule="held" data-src="">0</data></td><td><data value="650" data-rule="committed" data-src="L2 L4 L6 L8 L10 L12 L14 L16 L18 L20 L22">650</data></td><td><data value="1000000000000" data-rule="limit:soft_limit_micro" data-src="K1.soft_limit_micro">1,000,000,000,000</data></td><td><data value="1000000000000" data-rule="limit:hard_limit_micro" data-src="K1.hard_limit_micro">1,000,000,000,000</data></td><td><span data-rule="limit:overage" data-src="K1.overage">deny</span></td><td><data value="0" data-rule="limit:overage_cap_micro" data-src="K1.overage_cap_micro">0</data></td><td><data value="1000000000000" data-rule="ceiling" data-src="K1.hard_limit_micro K1.overage K1.overage_cap_micro">1,000,000,000,000</data></td><td><data value="999999999350" data-rule="remaining" data-src="K1.hard_limit_micro L2 L4 L6 L8 L10 L12 L14 L16 L18 L20 L22">999,999,999,350</data></td><td><data value="0" data-rule="sum:adjustments" data-src="">0</data></td><td><data value="0" data-rule="count:reserve_flag:soft_limit_crossed" data-src="">0</data></td><td><data value="0" data-rule="count:reserve_flag:over_hard_limit" data-src="">0</data></td><td><data value="0" data-rule="count:unsettled_release" data-src="">0</data></td></tr>
+<tr><th scope="row"><span data-rule="key:period" data-src="L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 L11 L12 L13 L14 L15 L16 L17 L18 L19 L20 L21 L22">2026-11</span></th><td class="num"><data value="650" data-rule="spent" data-src="L2 L4 L6 L8 L10 L12 L14 L16 L18 L20 L22">650</data></td><td class="num"><data value="0" data-rule="held" data-src="">0</data></td><td class="num"><data value="650" data-rule="committed" data-src="L2 L4 L6 L8 L10 L12 L14 L16 L18 L20 L22">650</data></td><td class="num"><data value="1000000000000" data-rule="limit:soft_limit_micro" data-src="K1.soft_limit_micro">1,000,000,000,000</data></td><td class="num"><data value="1000000000000" data-rule="limit:hard_limit_micro" data-src="K1.hard_limit_micro">1,000,000,000,000</data></td><td><span data-rule="limit:overage" data-src="K1.overage">deny</span></td><td class="num"><data value="0" data-rule="limit:overage_cap_micro" data-src="K1.overage_cap_micro">0</data></td><td class="num"><data value="1000000000000" data-rule="ceiling" data-src="K1.hard_limit_micro K1.overage K1.overage_cap_micro">1,000,000,000,000</data></td><td class="num"><data value="999999999350" data-rule="remaining" data-src="K1.hard_limit_micro L2 L4 L6 L8 L10 L12 L14 L16 L18 L20 L22">999,999,999,350</data></td><td class="num"><data value="0" data-rule="sum:adjustments" data-src="">0</data></td><td class="num"><data value="0" data-rule="count:reserve_flag:soft_limit_crossed" data-src="">0</data></td><td class="num"><data value="0" data-rule="count:reserve_flag:over_hard_limit" data-src="">0</data></td><td class="num"><data value="0" data-rule="count:unsettled_release" data-src="">0</data></td></tr>
 </tbody>
 </table>
 <h2>Unsettled holds and adjustments</h2>

@@ -16,7 +16,7 @@ class SiteError(ValueError):
 def render_site(inputs: ViewInputs) -> dict[str, str]:
     """Relative path (``/`` separated) to the page's HTML, sorted by path."""
     return {
-        model.path: page(model.kind, model.h1, model.blocks, model.path.count("/"))
+        model.path: page(model.kind, model.h1, model.blocks, model.path.count("/"), model.path)
         for model in site_models(inputs)
     }
 
