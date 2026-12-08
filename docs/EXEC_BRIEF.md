@@ -30,7 +30,7 @@ It was built in four phases, each a reviewed pull request merged into `main`:
    cost report, plus a route-change preview and a cleanup tool for holds a crash left behind.
 4. **Demo and closeout docs** (PR #8): `switchyard demo` runs four scripted scenes offline.
 
-A fifth pull request, #9, restyles the admin pages; it is open at this writing.
+A fifth pull request, #9, restyled the admin pages; Shane had it merged on 2026-12-08.
 
 ## What the demo shows (illustrative, fake providers)
 
@@ -64,7 +64,6 @@ claimed.
 
 Nothing is scheduled; the implementation plan ends at Phase 4. Open items are Shane's:
 
-- Review and merge PR #9 (the restyled pages).
 - Phase 2's two Yardstick criteria (X20, X21) wait on giving the scheduled runs access to the Yardstick
   repository (D-128).
 - The LinkedIn drafts in [`LINKEDIN_DRAFTS.md`](LINKEDIN_DRAFTS.md) are unposted and his to edit.

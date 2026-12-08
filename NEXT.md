@@ -48,17 +48,14 @@ illustrative.** Shane's go: chat 2026-12-07, "Review #9 + closeout". No connecto
 
 ### Open
 
-- **Merge order conflict (one file):** #9 adds D-118 to D-131 and this PR adds D-132, both appended to
-  `docs/switchyard/DECISIONS.md` after D-117. Whichever merges second needs `main` merged into its branch; keep
-  every row, in number order. Every other file merges cleanly (checked by applying this branch's diff onto
-  `views-design`).
+- **Merge order conflict: resolved.** Shane asked for #9 to be merged; it merged 2026-12-08 as `d54ed2d`. `main`
+  was then merged into this branch (no force-push) and `docs/switchyard/DECISIONS.md` keeps D-117 to D-132 in
+  order.
 - X20 and X21 (Phase 2, Yardstick) wait on D-128.
 
 ### You:
 
-- You: merge #9 first (CI green, its must-fix is fixed). Merge-if-green (D-076) may do it for you.
-- You: then merge `main` into `closure/2026-12-07` (no force-push), keep D-118 to D-132 in order, and merge the
-  closure PR.
+- You: review and merge the closure PR (#10); it is a draft, so merge-if-green (D-076) needs it marked ready.
 - You: read `docs/EXEC_BRIEF.md`; if you want it as a shared document, copy it there yourself.
 - You: post or bin the two drafts in `docs/LINKEDIN_DRAFTS.md`.
 - You: add `shanelabountyai/yardstick` to the scheduled task's repositories to close X20 and X21 (D-128).

@@ -18,6 +18,11 @@ Each pull request and merge commit was checked with `git log -1 <commit>` and th
   `examples/demo-transcript.txt`; 737 tests passed.
 - No code, test, fixture, dependency or workflow change.
 
+## Views redesign (not deployed)
+
+- PR #9, merged 2026-12-08 as `d54ed2d` on Shane's request: the design brief (`docs/switchyard/DESIGN-BRIEF.md`),
+  restyled static views, regenerated c02 example pages, MIT `LICENSE`, D-118 to D-131. No test edited.
+
 ## Phase 4: demo and closeout (not deployed)
 
 - PR #8, "switchyard: Phase 4 (demo and closeout)", merged 2026-12-07 as `e522097` (GitHub pulls API, read
