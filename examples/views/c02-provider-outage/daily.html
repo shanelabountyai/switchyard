@@ -5,29 +5,81 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Daily report · Switchyard views</title>
 <style>
-body { font-family: system-ui, sans-serif; line-height: 1.45; margin: 0 auto; padding: 1rem; }
+*, *::before, *::after { box-sizing: border-box; }
+body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 15px; line-height: 1.5; margin: 0; padding: 0; }
 .skip { position: absolute; left: -10000px; }
-.skip:focus { position: static; }
-.label, .banner { padding: 0.25rem 0.5rem; }
-nav ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 1rem; }
-table { border-collapse: collapse; margin: 0.5rem 0 1.5rem; }
-caption { text-align: left; font-weight: bold; padding: 0.25rem 0; }
-th, td { border: 1px solid; padding: 0.2rem 0.4rem; text-align: left; vertical-align: top; }
-td data, td time { white-space: nowrap; }
-body { color: #1b1b1b; background-color: #ffffff; }
-a { color: #0a4a85; background-color: #ffffff; }
-th a { color: #0a4a85; background-color: #eef1f4; }
+.skip:focus { position: static; display: inline-block; margin: 0.5rem; }
+.label { margin: 0; padding: 0.4rem 1.5rem; font-size: 0.85rem; font-weight: 600; }
+nav.site { padding: 0.9rem 1.5rem 0; }
+nav.site .brand { margin: 0; font-size: 1.15rem; font-weight: 700; letter-spacing: 0.01em; }
+nav.site .sub { font-weight: 400; margin-left: 0.5rem; font-size: 0.9rem; }
+nav.site ul { list-style: none; margin: 0.7rem 0 0; padding: 0; display: flex; flex-wrap: wrap;
+  gap: 0.25rem; }
+nav.site a { display: inline-block; padding: 0.45rem 0.85rem; text-decoration: none;
+  border-radius: 6px 6px 0 0; font-weight: 500; }
+nav.site a:hover { text-decoration: underline; }
+main { max-width: 1240px; margin: 0 auto; padding: 1.5rem 1.5rem 3rem; }
+h1 { font-size: 1.75rem; line-height: 1.25; margin: 0.25rem 0 0.75rem; }
+h2 { font-size: 1.15rem; margin: 2rem 0 0.75rem; padding-top: 1.25rem; border-top: 1px solid; }
+h3 { font-size: 1rem; margin: 1.5rem 0 0.5rem; }
+main > h1 + p { margin: 0 0 0.25rem; font-size: 0.9rem; }
+main p, main ul { max-width: 72rem; }
+li { margin: 0.2rem 0; }
+.banner { padding: 0.6rem 0.9rem; border-left: 4px solid; border-radius: 4px; font-weight: 600; }
+main { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1.75rem; border: 1px solid;
+  font-size: 0.93rem; }
+caption { text-align: left; font-size: 0.78rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.06em; padding: 0.6rem 0.75rem; }
+th, td { border-bottom: 1px solid; padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
+thead th { font-size: 0.82rem; font-weight: 600; border-top: 1px solid; vertical-align: bottom; }
+tbody th { font-weight: 600; }
+td.num { text-align: right; }
+td { overflow-wrap: break-word; }
+td span[data-rule="field:config_version"] { overflow-wrap: anywhere; }
+data { font-variant-numeric: tabular-nums; }
+td data, td time, th time { white-space: nowrap; }
+tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+@media (max-width: 640px) {
+  .label, nav.site { padding-left: 1rem; padding-right: 1rem; }
+  main { padding: 1rem 1rem 2rem; }
+  h1 { font-size: 1.4rem; }
+}
+@media print {
+  nav.site ul, .skip { display: none; }
+  main { overflow: visible; }
+}
+body { color: #1b1f24; background-color: #f4f6f9; }
+a { color: #0b4f9c; background-color: #f4f6f9; }
 .label { color: #5a3b00; background-color: #fff3d1; }
+nav.site { color: #ffffff; background-color: #12263f; }
+nav.site .sub { color: #9fb3c8; background-color: #12263f; }
+nav.site a { color: #d5e0ee; background-color: #12263f; }
+nav.site a[aria-current] { color: #ffffff; background-color: #22456f; }
+main > h1 + p { color: #4b5563; background-color: #f4f6f9; }
+td { color: #1b1f24; background-color: #ffffff; }
+td a { color: #0b4f9c; background-color: #ffffff; }
+tbody tr:nth-child(even) td { color: #1b1f24; background-color: #f8fafc; }
+tbody tr:nth-child(even) td a { color: #0b4f9c; background-color: #f8fafc; }
+th { color: #1b1f24; background-color: #e8edf3; }
+th a { color: #0b4f9c; background-color: #e8edf3; }
+caption { color: #4b5563; background-color: #f4f6f9; }
 .banner { color: #7d1010; background-color: #fdecec; }
-th { color: #1b1b1b; background-color: #eef1f4; }
-caption { color: #1b1b1b; background-color: #ffffff; }
+table, th, td, h2, thead th { border-color: #d4dbe4; }
+.banner { border-left-color: #7d1010; }
 :focus-visible { outline: 3px solid #a84f00; outline-offset: 2px; }
+nav.site a:focus-visible { outline-color: #ffc46b; outline-offset: -3px; }
+@media print { nav.site, nav.site .sub, nav.site a, nav.site a[aria-current] { color: #1b1f24; background-color: #ffffff; } }
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to main content</a>
 <p class="label">Fake providers, illustrative prices. Not deployed.</p>
-<nav aria-label="Pages"><ul><li><a href="index.html">Overview</a></li><li><a href="budgets.html">Budgets</a></li><li><a href="ledger.html">Ledger</a></li><li><a href="breakers.html">Breakers</a></li><li><a href="traces/index.html">Traces</a></li><li><a href="daily.html">Daily report</a></li></ul></nav>
+<nav class="site" aria-label="Pages">
+<p class="brand">Switchyard<span class="sub">Admin views</span></p>
+<ul><li><a href="index.html">Overview</a></li><li><a href="budgets.html">Budgets</a></li><li><a href="ledger.html">Ledger</a></li><li><a href="breakers.html">Breakers</a></li><li><a href="traces/index.html">Traces</a></li><li><a href="daily.html" aria-current="page">Daily report</a></li></ul>
+</nav>
 <main id="main">
 <h1>Daily report</h1>
 <p>Source: <span data-rule="label" data-src="S">c02-provider-outage</span></p>
@@ -36,7 +88,7 @@ caption { color: #1b1b1b; background-color: #ffffff; }
 <caption>Daily cost per team and UTC day</caption>
 <thead><tr><th scope="col">date</th><th scope="col">team</th><th scope="col">requests</th><th scope="col">ok</th><th scope="col">no_route</th><th scope="col">denied_budget</th><th scope="col">failed_exhausted</th><th scope="col">bad_request</th><th scope="col">unknown_team</th><th scope="col">cache hits</th><th scope="col">attempts</th><th scope="col">failed attempts</th><th scope="col">input tokens</th><th scope="col">output tokens</th><th scope="col">cost µUSD</th><th scope="col">cost USD</th><th scope="col">avoided µUSD (estimate, not in the ledger)</th><th scope="col">adjustments µUSD</th><th scope="col">requests with reserves above the soft limit</th><th scope="col">requests with reserves above the hard limit</th><th scope="col">downgraded</th><th scope="col">fallback used</th><th scope="col">period-to-date spent µUSD</th><th scope="col">soft limit µUSD</th><th scope="col">hard limit µUSD</th><th scope="col">remaining µUSD</th></tr></thead>
 <tbody>
-<tr><th scope="row"><span data-rule="key:day" data-src="L1 L3 L5 L7 L9 L11 L13 L15 L17 L19 L21 T1 T2 T3 T4 T5 T6">2026-11-02</span></th><td><span data-rule="key:team" data-src="L1 L3 L5 L7 L9 L11 L13 L15 L17 L19 L21 T1 T2 T3 T4 T5 T6">support</span></td><td><data value="6" data-rule="report:requests" data-src="T1 T2 T3 T4 T5 T6">6</data></td><td><data value="6" data-rule="report:ok" data-src="T1 T2 T3 T4 T5 T6">6</data></td><td><data value="0" data-rule="report:no_route" data-src="T1 T2 T3 T4 T5 T6">0</data></td><td><data value="0" data-rule="report:denied_budget" data-src="T1 T2 T3 T4 T5 T6">0</data></td><td><data value="0" data-rule="report:failed_exhausted" data-src="T1 T2 T3 T4 T5 T6">0</data></td><td><data value="0" data-rule="report:bad_request" data-src="T1 T2 T3 T4 T5 T6">0</data></td><td><data value="0" data-rule="report:unknown_team" data-src="T1 T2 T3 T4 T5 T6">0</data></td><td><data value="0" data-rule="report:cache_hits" data-src="T1 T2 T3 T4 T5 T6">0</data></td><td><data value="11" data-rule="report:attempts" data-src="T1.a1 T1.a2 T1.a3 T2.a1 T2.a2 T3.a1 T3.a2 T4.a1 T5.a1 T5.a2 T6.a1">11</data></td><td><data value="5" data-rule="report:failed_attempts" data-src="T1.a1 T1.a2 T1.a3 T2.a1 T2.a2 T3.a1 T3.a2 T4.a1 T5.a1 T5.a2 T6.a1">5</data></td><td><data value="2400" data-rule="report:input_tokens" data-src="T1.a1 T1.a2 T1.a3 T2.a1 T2.a2 T3.a1 T3.a2 T4.a1 T5.a1 T5.a2 T6.a1">2,400</data></td><td><data value="72" data-rule="report:output_tokens" data-src="T1.a1 T1.a2 T1.a3 T2.a1 T2.a2 T3.a1 T3.a2 T4.a1 T5.a1 T5.a2 T6.a1">72</data></td><td><data value="650" data-rule="report:cost_micro" data-src="T1.a1 T1.a2 T1.a3 T2.a1 T2.a2 T3.a1 T3.a2 T4.a1 T5.a1 T5.a2 T6.a1">650</data></td><td><data value="650" data-rule="report:cost_usd" data-src="T1.a1 T1.a2 T1.a3 T2.a1 T2.a2 T3.a1 T3.a2 T4.a1 T5.a1 T5.a2 T6.a1">0.000650</data></td><td><data value="0" data-rule="report:avoided_micro" data-src="T1 T2 T3 T4 T5 T6">0</data></td><td><data value="0" data-rule="report:adjustments_micro" data-src="">0</data></td><td><data value="0" data-rule="report:soft_limit_crossed" data-src="T1 T2 T3 T4 T5 T6">0</data></td><td><data value="0" data-rule="report:over_hard_limit" data-src="T1 T2 T3 T4 T5 T6">0</data></td><td><data value="0" data-rule="report:downgraded" data-src="T1 T2 T3 T4 T5 T6">0</data></td><td><data value="5" data-rule="report:fallback_used" data-src="T1 T2 T3 T4 T5 T6">5</data></td><td><data value="650" data-rule="report:spent_micro" data-src="L2 L4 L6 L8 L10 L12 L14 L16 L18 L20 L22">650</data></td><td><data value="1000000000000" data-rule="report:soft_limit_micro" data-src="K1.soft_limit_micro">1,000,000,000,000</data></td><td><data value="1000000000000" data-rule="report:hard_limit_micro" data-src="K1.hard_limit_micro">1,000,000,000,000</data></td><td><data value="999999999350" data-rule="report:remaining_micro" data-src="K1.hard_limit_micro L2 L4 L6 L8 L10 L12 L14 L16 L18 L20 L22">999,999,999,350</data></td></tr>
+<tr><th scope="row"><span data-rule="key:day" data-src="L1 L3 L5 L7 L9 L11 L13 L15 L17 L19 L21 T1 T2 T3 T4 T5 T6">2026-11-02</span></th><td><span data-rule="key:team" data-src="L1 L3 L5 L7 L9 L11 L13 L15 L17 L19 L21 T1 T2 T3 T4 T5 T6">support</span></td><td class="num"><data value="6" data-rule="report:requests" data-src="T1 T2 T3 T4 T5 T6">6</data></td><td class="num"><data value="6" data-rule="report:ok" data-src="T1 T2 T3 T4 T5 T6">6</data></td><td class="num"><data value="0" data-rule="report:no_route" data-src="T1 T2 T3 T4 T5 T6">0</data></td><td class="num"><data value="0" data-rule="report:denied_budget" data-src="T1 T2 T3 T4 T5 T6">0</data></td><td class="num"><data value="0" data-rule="report:failed_exhausted" data-src="T1 T2 T3 T4 T5 T6">0</data></td><td class="num"><data value="0" data-rule="report:bad_request" data-src="T1 T2 T3 T4 T5 T6">0</data></td><td class="num"><data value="0" data-rule="report:unknown_team" data-src="T1 T2 T3 T4 T5 T6">0</data></td><td class="num"><data value="0" data-rule="report:cache_hits" data-src="T1 T2 T3 T4 T5 T6">0</data></td><td class="num"><data value="11" data-rule="report:attempts" data-src="T1.a1 T1.a2 T1.a3 T2.a1 T2.a2 T3.a1 T3.a2 T4.a1 T5.a1 T5.a2 T6.a1">11</data></td><td class="num"><data value="5" data-rule="report:failed_attempts" data-src="T1.a1 T1.a2 T1.a3 T2.a1 T2.a2 T3.a1 T3.a2 T4.a1 T5.a1 T5.a2 T6.a1">5</data></td><td class="num"><data value="2400" data-rule="report:input_tokens" data-src="T1.a1 T1.a2 T1.a3 T2.a1 T2.a2 T3.a1 T3.a2 T4.a1 T5.a1 T5.a2 T6.a1">2,400</data></td><td class="num"><data value="72" data-rule="report:output_tokens" data-src="T1.a1 T1.a2 T1.a3 T2.a1 T2.a2 T3.a1 T3.a2 T4.a1 T5.a1 T5.a2 T6.a1">72</data></td><td class="num"><data value="650" data-rule="report:cost_micro" data-src="T1.a1 T1.a2 T1.a3 T2.a1 T2.a2 T3.a1 T3.a2 T4.a1 T5.a1 T5.a2 T6.a1">650</data></td><td class="num"><data value="650" data-rule="report:cost_usd" data-src="T1.a1 T1.a2 T1.a3 T2.a1 T2.a2 T3.a1 T3.a2 T4.a1 T5.a1 T5.a2 T6.a1">0.000650</data></td><td class="num"><data value="0" data-rule="report:avoided_micro" data-src="T1 T2 T3 T4 T5 T6">0</data></td><td class="num"><data value="0" data-rule="report:adjustments_micro" data-src="">0</data></td><td class="num"><data value="0" data-rule="report:soft_limit_crossed" data-src="T1 T2 T3 T4 T5 T6">0</data></td><td class="num"><data value="0" data-rule="report:over_hard_limit" data-src="T1 T2 T3 T4 T5 T6">0</data></td><td class="num"><data value="0" data-rule="report:downgraded" data-src="T1 T2 T3 T4 T5 T6">0</data></td><td class="num"><data value="5" data-rule="report:fallback_used" data-src="T1 T2 T3 T4 T5 T6">5</data></td><td class="num"><data value="650" data-rule="report:spent_micro" data-src="L2 L4 L6 L8 L10 L12 L14 L16 L18 L20 L22">650</data></td><td class="num"><data value="1000000000000" data-rule="report:soft_limit_micro" data-src="K1.soft_limit_micro">1,000,000,000,000</data></td><td class="num"><data value="1000000000000" data-rule="report:hard_limit_micro" data-src="K1.hard_limit_micro">1,000,000,000,000</data></td><td class="num"><data value="999999999350" data-rule="report:remaining_micro" data-src="K1.hard_limit_micro L2 L4 L6 L8 L10 L12 L14 L16 L18 L20 L22">999,999,999,350</data></td></tr>
 </tbody>
 </table>
 <ul>

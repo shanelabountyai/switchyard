@@ -14,7 +14,7 @@ reliability and never claims an answer is good.
 | | |
 |---|---|
 | **Who it is for** | The four people in PRD section 2: a platform owner (one routing and fallback policy, proof an outage did not become a retry storm), a team lead with a budget (soft and hard limits and a choice of what happens at the limit), an app developer (one request shape, a machine-readable reason for every route, downgrade or refusal), a finance reviewer (an append-only ledger in whole micro-dollars that every trace and report ties back to) |
-| **What was decided** | Money is integer micro-dollars with one ceiling per attempt (D-003). Each attempt reserves its worst case before the call and settles after (D-012). One breaker per provider plus a per-provider retry budget (D-009, D-010). First matching rule wins, with a required catch-all (D-005). Exact cache only, per team, `temperature "0"` only (D-016). Every number on a view cites its ledger or trace line (D-081). D-012 and D-016 are defaults awaiting Shane's confirmation. Every judgment call is a row in [`docs/switchyard/DECISIONS.md`](docs/switchyard/DECISIONS.md) |
+| **What was decided** | Money is integer micro-dollars with one ceiling per attempt (D-003). Each attempt reserves its worst case before the call and settles after (D-012). One breaker per provider plus a per-provider retry budget (D-009, D-010). First matching rule wins, with a required catch-all (D-005). Exact cache only, per team, `temperature "0"` only (D-016). Every number on a view cites its ledger or trace line (D-081). D-012 and D-016 were confirmed by Shane on 2026-12-07 (D-121, D-124). Every judgment call is a row in [`docs/switchyard/DECISIONS.md`](docs/switchyard/DECISIONS.md) |
 | **What was left out** | Real providers and keys, deployment, authentication beyond a team header, a database, multi-process correctness, semantic caching, streaming, tool calls, measuring answer quality, and any load or latency figure (PRD section 12). The Yardstick quality gate on a route change is a design only (PRD section 9) |
 | **The complete journey** | A request arrives; a rule matches and the chain is built with a reason per model; the cache is checked; each attempt checks the breaker, reserves its worst case, calls a fake, settles; failures retry, fall back or stop; one trace is written. The ledger and traces then feed the daily report, the static views, `policy diff` for a proposed route change, and `sweep` for holds a crash left behind. The demo walks all of it in four beats |
 | **Why someone comes back in week three** | Design intent, not usage: by mid-month a team lead reopens the budgets page and daily report to see period-to-date spend against the soft and hard limits and which reserves crossed them, and a platform owner runs `policy diff` before a cheaper route ships |
@@ -98,7 +98,7 @@ Checks, as CI runs them: `uv sync --locked`, `uv run ruff check . && uv run ruff
 - **Phase 2 is not closed.** Its Yardstick target criteria (X20, X21) are open because the Yardstick repository
   was not readable from the build runs (D-064). See [`docs/RELEASE_NOTES.md`](docs/RELEASE_NOTES.md).
 - **Single process.** The ledger lock is in one process; PRD question Q13 says what a shared store would need.
-- No license file has been chosen yet (D-022).
+- License: MIT, copyright Lab Intelligence, LLC ([`LICENSE`](LICENSE), D-125).
 
 ## Where things are
 

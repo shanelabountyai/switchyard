@@ -409,7 +409,9 @@ Limits are read from team config at reserve time.
   only an adjustment can take `committed` above the ceiling. Property test over random interleavings of reserve,
   settle and adjustment steps from many requests.
 - **AC-C2** With `deny` or `downgrade`, in a period where no adjustment is posted after the first reserve,
-  `spent <= hard_limit` at every prefix of the ledger.
+  `spent <= hard_limit` at every prefix of the ledger, provided the adjustments posted before the first reserve
+  (opening balances) leave `spent <= hard_limit`. *(Condition added 2026-12-07, D-126: an opening balance can
+  itself be above the hard limit, and no reserve can then be accepted.)*
 - **AC-C3** A threaded test (32 threads, each reserving against a budget that fits 10) ends with exactly 10
   reserves accepted and no overspend, on every one of 50 runs.
 - **AC-C4** `settle > reserve`, a second settle, a settle with no reserve, and a duplicate
