@@ -30,4 +30,4 @@ recorded anywhere in this repository, and this run had no way to read one.
 
 ## New billable pieces added at closeout
 
-None. This closeout adds four documents and changes no code, dependency, workflow or setting.
+None. This closeout adds three documents, edits four existing ones and changes no code, dependency, workflow or setting.
