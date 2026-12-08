@@ -7,9 +7,21 @@ model call; prices are illustrative. There is no tag and no GitHub release; the 
 Each pull request and merge commit was checked with `git log -1 <commit>` and the GitHub pulls API on
 2026-12-05. Test counts are the `uv run pytest` totals recorded in `NEXT.md` by the run that built each phase.
 
+## Closure (not deployed)
+
+- Pull request "Closure: switchyard", branch `closure/2026-12-07`, draft, **not merged** when written (2026-12-08).
+- Added: [`EXEC_BRIEF.md`](EXEC_BRIEF.md) (the exec brief, kept in the repository: this run calls no document
+  connector, D-132), [`WRITEUP.md`](WRITEUP.md) (technical write-up), [`COST_REVIEW.md`](COST_REVIEW.md) (GitHub
+  Actions billable time 0 ms over 38 runs, read 2026-12-08; Claude session cost not measured).
+- LinkedIn drafts: [`LINKEDIN_DRAFTS.md`](LINKEDIN_DRAFTS.md), two drafts, **unposted**; unchanged by closure.
+- Verified 2026-12-08: a fresh clone of `main` (`e522097`) ran the demo with no network, exit 0, output equal to
+  `examples/demo-transcript.txt`; 737 tests passed.
+- No code, test, fixture, dependency or workflow change.
+
 ## Phase 4: demo and closeout (not deployed)
 
-- Pull request: "switchyard: Phase 4 (demo and closeout)", branch `phase-4`, draft, **not merged** when written.
+- PR #8, "switchyard: Phase 4 (demo and closeout)", merged 2026-12-07 as `e522097` (GitHub pulls API, read
+  2026-12-08).
 - Added: `switchyard demo` (`src/switchyard/demo.py`): four beats from existing golden cases and fixtures, run
   offline under a fake clock; `tests/test_demo.py` (11 tests); `examples/demo-transcript.txt`; this file, the
   README rewrite, `docs/DEMO.md`, `docs/LINKEDIN_DRAFTS.md`; D-107 onward.
