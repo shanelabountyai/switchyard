@@ -1,5 +1,65 @@
 # NEXT: Switchyard
 
+## 2026-12-08: PR #9 reviewed and fixed; closure built (scheduled run, branch `closure/2026-12-07`)
+
+**Closure status: done in the repository, not merged.** The plan ends at Phase 4; no Phase 5 was started.
+**Nothing is deployed. Every provider is a fake. No API key, no network call, no live model call. Prices are
+illustrative.** Shane's go: chat 2026-12-07, "Review #9 + closeout". No connector was called; GitHub only through
+`gh api`.
+
+### PR #9 (`views-design`): review, fixes, CI
+
+- An independent review agent that had not seen this run's reasoning gave **FAIL, one must-fix**: the keyboard
+  focus outline `#a84f00` was 2.75:1 on the new navy header and 1.76:1 on the current tab, under 3:1. The
+  existing test checks the page background only, so it stayed green.
+- Fixed on `views-design` (`f52ae7b`, `2e8d5f8`, `c7165c7`; D-130, D-131): header links get a `#ffc46b` inset
+  outline (9.72:1 on navy, 6.22:1 on the current tab); the config hash wraps (first request-page table 358px wide
+  at 390px); print shows the header as ink on white; Traces is `aria-current="true"` from a request page; the
+  brief matches the CSS. Example pages regenerated. **No test edited.**
+- Checked in Chromium after the fixes: document scroll width equals the viewport at 390px and 1280px on the seven
+  pages checked; focused nav link outline `rgb(255, 196, 107)`, offset -3px.
+- Passed in review: the escaping test's closed tag list (unchanged; every emitted tag is in it), every text pair
+  4.5:1 or more, provenance unchanged on all 12 pages, no change under `tests/`, `fixtures/`, `.github/`,
+  `pyproject.toml`, `uv.lock`.
+- Gate on `c7165c7`: `uv sync --locked` 0; ruff check "All checks passed!"; ruff format "117 files already
+  formatted"; mypy "Success: no issues found in 101 source files"; pytest **737 passed**; report and views drift
+  clean. CI `check`: **success**.
+- Review summary comment posted on #9.
+
+### Closure (this branch, from `main` `e522097`)
+
+| Item | Status | Where |
+|---|---|---|
+| Verification | done 2026-12-08: fresh clone of `main`, `uv sync --locked` exit 0, `unshare -n uv run --offline switchyard demo` exit 0, "4 of 4 beats ok", `cmp` with `examples/demo-transcript.txt` exit 0; gate on the clone: ruff 0, format 116 files, mypy 101 files, **737 passed**, report and views drift clean | this section |
+| Demo script | already existed, unchanged | `docs/DEMO.md` |
+| Exec brief | new, repository file (no document connector, D-132) | `docs/EXEC_BRIEF.md` |
+| LinkedIn drafts | already existed (Shane edited 2026-12-07, D-129), unchanged, unposted | `docs/LINKEDIN_DRAFTS.md` |
+| Cost review | new: GitHub Actions billable 0 ms over 38 runs (API, 2026-12-08); Claude session cost **not measured** | `docs/COST_REVIEW.md` |
+| Release notes | Phase 4 marked merged (#8, `e522097`); closure entry added | `docs/RELEASE_NOTES.md` |
+| Technical write-up | new | `docs/WRITEUP.md` |
+| Decision | D-132 (closeout scope) | `docs/switchyard/DECISIONS.md` |
+
+### Not verified
+
+- No screen reader or WCAG conformance audit of the views; no speed, load or savings figure (none claimed).
+- Brief section 9 of PR #9 says before/after screenshots were sent to Shane; nothing in the repository records it.
+- The cost of the Claude sessions; the account's GitHub billing page.
+- A machine with only uv installed (this container already had Python 3.12).
+
+### Open
+
+- **Merge order conflict: resolved.** Shane asked for #9 to be merged; it merged 2026-12-08 as `d54ed2d`. `main`
+  was then merged into this branch (no force-push) and `docs/switchyard/DECISIONS.md` keeps D-117 to D-132 in
+  order.
+- X20 and X21 (Phase 2, Yardstick) wait on D-128.
+
+### You:
+
+- You: review and merge the closure PR (#10); it is a draft, so merge-if-green (D-076) needs it marked ready.
+- You: read `docs/EXEC_BRIEF.md`; if you want it as a shared document, copy it there yourself.
+- You: post or bin the two drafts in `docs/LINKEDIN_DRAFTS.md`.
+- You: add `shanelabountyai/yardstick` to the scheduled task's repositories to close X20 and X21 (D-128).
+
 ## 2026-12-05: Phase 4 built (demo and closeout; unattended run, branch `phase-4`)
 
 **Phase 4 is built: `uv run switchyard demo --out demo-output` runs 4 of 4 beats offline, and a fresh clone of

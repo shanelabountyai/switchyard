@@ -108,3 +108,4 @@ Checks, as CI runs them: `uv sync --locked`, `uv run ruff check . && uv run ruff
 - Golden cases: [`fixtures/cases/`](fixtures/cases/), described in [`fixtures/README.md`](fixtures/README.md)
 - Demo walk-through: [`docs/DEMO.md`](docs/DEMO.md); release notes: [`docs/RELEASE_NOTES.md`](docs/RELEASE_NOTES.md)
 - Session state: [`NEXT.md`](NEXT.md)
+- Closeout: [`docs/EXEC_BRIEF.md`](docs/EXEC_BRIEF.md), [`docs/WRITEUP.md`](docs/WRITEUP.md), [`docs/COST_REVIEW.md`](docs/COST_REVIEW.md)
