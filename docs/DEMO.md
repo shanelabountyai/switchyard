@@ -104,8 +104,8 @@ line: rule `support-reply` lists tiers `[economy, standard]` instead of `[standa
 - `config_version` changes, so every cache entry stops matching.
 
 Run as a CI step, `switchyard policy diff` exits 1 here, which means "a route changed; a person looks". It says
-nothing about whether answers got worse. PRD section 9 describes gating such a change on a Yardstick run; that
-is a design and is not built.
+nothing about whether answers got worse. PRD section 9 describes gating such a change on a Yardstick run; Stop
+5 runs that gate by hand, on fakes.
 
 Look at: `demo-output/policy-diff/policy-diff.md`.
 
@@ -113,7 +113,38 @@ Verified by: `tests/test_demo.py::test_key_outcomes_are_printed` (18000 is WE-03
 `fixtures/cases/c01-routing-basics.yaml`; 1800 is asserted by `tests/test_policy_diff.py`); exit code 1 by
 `tests/test_cli_phase3.py`.
 
-## Stop 5: check the claims yourself
+## Stop 5: Yardstick gates a route change (by hand, on fakes)
+
+This stop needs a clone of [Yardstick](https://github.com/shanelabountyai/yardstick) at commit
+`49756c3faf1cdb0bf2a161418e76d9274162fa78`; the script refuses any other. From this repository's root:
+
+```sh
+bash examples/yardstick/run-demo.sh /path/to/yardstick > transcript.txt
+cmp transcript.txt examples/yardstick/transcript.txt   # exit 0: same output as committed
+```
+
+It runs the same route change in the other direction from Stop 4: `support-reply` moves from
+`[economy, standard]` (plans `alder-small`) to `[standard, premium]` (plans `alder-medium`).
+
+- Old policy: the six synthetic items pass, each answered by `alder-small` in 400 ms (illustrative). Pinned as
+  the baseline for suite `switchyard-reply-draft`, target `support-reply` (the rule id, as PRD section 9 step 3).
+- New policy: the same six pass, answered by `alder-medium` in 900 ms; costs rise from 214 to 2112 µUSD for the
+  six (illustrative, from the run file's `cost_micro` field).
+- `gate-wiring.yaml`: `PASS`, exit 0. `gate-latency-rise.yaml`: `FAIL latency_p95_ms rose 500 ms (max 100 ms)`,
+  exit 1.
+
+The providers are fakes returning canned text, so this measures the wiring, cost and latency numbers, not answer
+quality. Yardstick prints cost as "not reported": it needs a number at `cost_usd` and the gateway sends a string
+(D-136). The gateway is started with a fake clock so latencies are exact (D-138);
+`examples/yardstick/run-serve-cli.sh` runs the same target against `switchyard serve` itself, where a latency
+can be a millisecond over.
+
+Look at: `examples/yardstick/transcript.txt`, `yardstick-demo-output/runs/`.
+
+Verified by: `tests/http/test_yardstick_target.py` (the target's paths and types against a live gateway on
+127.0.0.1, the committed run files against a replay, the transcript's numbers against the run files).
+
+## Stop 6: check the claims yourself
 
 - Same output twice: run the demo into two empty folders and compare; `tests/test_demo.py::test_demo_is_deterministic`
   does exactly that for the output and every file.

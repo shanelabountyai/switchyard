@@ -7,6 +7,20 @@ model call; prices are illustrative. There is no tag and no GitHub release; the 
 Each pull request and merge commit was checked with `git log -1 <commit>` and the GitHub pulls API on
 2026-12-05. Test counts are the `uv run pytest` totals recorded in `NEXT.md` by the run that built each phase.
 
+## Phase 2 Yardstick criteria, X20 and X21 (not deployed)
+
+- Pull request from branch `phase-2-yardstick`, draft, **not merged** when written (2026-12-24). Shane's go: chat
+  2026-12-24, "Yardstick + Switchyard demo" (D-133).
+- Added: `examples/yardstick/` (the Yardstick `http` target, a six-item synthetic suite, two gate files,
+  `run-demo.sh`, `run-serve-cli.sh`, a fake-clock launcher, the committed transcript and run files);
+  `tests/http/test_yardstick_target.py` (8 tests, X20 and the demo's drift check); D-133 to D-142.
+- Run by hand against Yardstick at `49756c3`: a route change gated twice, one pass (exit 0) and one fail on a p95
+  latency rise (exit 1). Fakes only: wiring, cost and latency numbers, not answer quality.
+- Found: Yardstick cannot read the gateway's string `cost_usd` (D-136); it sends headers only from environment
+  variables (D-135). PRD section 9 corrected and given a per-step status.
+- Changed: one line of `switchyard demo` output (the section 9 wording) and its committed transcript.
+- No engine, fixture, golden, dependency or workflow change. Tests: 745 passed (737 before).
+
 ## Closure (not deployed)
 
 - Pull request "Closure: switchyard", branch `closure/2026-12-07`, draft, **not merged** when written (2026-12-08).
@@ -46,8 +60,8 @@ Each pull request and merge commit was checked with `git log -1 <commit>` and th
 - PR #5, merged 2026-12-05 as `b038134`. Plan: PR #3, merged 2026-12-01 as `3d122bd`.
 - Added: `switchyard serve`, `POST /v1/chat/completions` on `127.0.0.1` only, in front of the fakes; JSON Lines
   ledger and traces; a fake tokenizer; concurrency changes to the engine. Werkzeug `3.1.9` pinned (D-048).
-- Open: X20 and X21, the Yardstick `http` target and a run against it (D-064). The Yardstick repository was not
-  readable from the build runs.
+- Open when merged: X20 and X21, the Yardstick `http` target and a run against it (D-064). Met on branch
+  `phase-2-yardstick` (see the first entry).
 - Tests: 574 passed.
 
 ## Merge policy (not deployed)
@@ -63,7 +77,8 @@ Each pull request and merge commit was checked with `git log -1 <commit>` and th
 
 ## Known gaps (all phases)
 
-- Phase 2 exit criteria X20 and X21 are open (D-064).
+- Phase 2 exit criteria X20 and X21 are met on `phase-2-yardstick`, not yet merged (D-141). Yardstick cannot gate on
+  cost for this target yet (D-136).
 - The "Shane to confirm" rows were answered on 2026-12-07 (D-121 to D-127): every default kept, MIT license
   added, AC-C2's condition written into the PRD, port 8600 confirmed.
 - No browser, screen-reader or WCAG audit of the views; seven automated accessibility checks only (D-090).
