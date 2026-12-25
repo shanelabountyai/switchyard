@@ -14,7 +14,8 @@ chooses a model by policy, falls back when a provider is unhealthy, holds each t
 repeats from a cache, and writes a trace per request that adds up exactly to a ledger.
 
 The promise it shares with its siblings: **every number can be traced to where it came from.** It governs spend
-and reliability only. It never says an answer is good; that is Yardstick's job (PRD section 9, design only).
+and reliability only. It never says an answer is good; that is Yardstick's job (PRD section 9; run by hand on fakes in `examples/yardstick/`, not in CI, which checks wiring and latency
+numbers, not quality).
 
 ## 2. Shape of the code
 
@@ -77,8 +78,8 @@ Python 3.12, `src/` layout, pydantic v2, typer, pytest with Hypothesis, ruff, `m
 From PRD section 12 and the README's Limits: real providers or keys, deployment, authentication beyond a team
 header, a database or multi-process ledger (PRD Q13), semantic caching, streaming, tool calls, measuring answer
 quality, and any load, latency or savings figure. Phase 2's exit criteria X20 and X21 (a Yardstick `http` target
-run against the local server) are open until the scheduled runs can read the Yardstick repository (D-064,
-D-128). The views have seven automated accessibility checks and an independent contrast review; no screen
+run against the local server) are met on branch `phase-2-yardstick`, not yet merged (D-141): Yardstick gates a
+route change by hand, on fakes, and reads latency but not cost (D-136). No Yardstick step runs in CI. The views have seven automated accessibility checks and an independent contrast review; no screen
 reader or WCAG conformance audit was run (D-090).
 
 ## 6. What I would point a reviewer at

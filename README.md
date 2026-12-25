@@ -15,7 +15,7 @@ reliability and never claims an answer is good.
 |---|---|
 | **Who it is for** | The four people in PRD section 2: a platform owner (one routing and fallback policy, proof an outage did not become a retry storm), a team lead with a budget (soft and hard limits and a choice of what happens at the limit), an app developer (one request shape, a machine-readable reason for every route, downgrade or refusal), a finance reviewer (an append-only ledger in whole micro-dollars that every trace and report ties back to) |
 | **What was decided** | Money is integer micro-dollars with one ceiling per attempt (D-003). Each attempt reserves its worst case before the call and settles after (D-012). One breaker per provider plus a per-provider retry budget (D-009, D-010). First matching rule wins, with a required catch-all (D-005). Exact cache only, per team, `temperature "0"` only (D-016). Every number on a view cites its ledger or trace line (D-081). D-012 and D-016 were confirmed by Shane on 2026-12-07 (D-121, D-124). Every judgment call is a row in [`docs/switchyard/DECISIONS.md`](docs/switchyard/DECISIONS.md) |
-| **What was left out** | Real providers and keys, deployment, authentication beyond a team header, a database, multi-process correctness, semantic caching, streaming, tool calls, measuring answer quality, and any load or latency figure (PRD section 12). The Yardstick quality gate on a route change is a design only (PRD section 9) |
+| **What was left out** | Real providers and keys, deployment, authentication beyond a team header, a database, multi-process correctness, semantic caching, streaming, tool calls, measuring answer quality, and any measured load or latency figure (PRD section 12). The Yardstick gate on a route change runs by hand on fakes (below); wiring it into CI and `eval` blocks on rules are a design (PRD section 9) |
 | **The complete journey** | A request arrives; a rule matches and the chain is built with a reason per model; the cache is checked; each attempt checks the breaker, reserves its worst case, calls a fake, settles; failures retry, fall back or stop; one trace is written. The ledger and traces then feed the daily report, the static views, `policy diff` for a proposed route change, and `sweep` for holds a crash left behind. The demo walks all of it in four beats |
 | **Why someone comes back in week three** | Design intent, not usage: by mid-month a team lead reopens the budgets page and daily report to see period-to-date spend against the soft and hard limits and which reserves crossed them, and a platform owner runs `policy diff` before a cheaper route ships |
 | **Design** | Pure Python 3.12 engines with an injected clock, no randomness and canonical JSON, so the same inputs give byte-identical traces, ledger and pages. Thirty worked examples in the PRD are a contract, asserted by golden tests. Nine invariants (SW-01 to SW-09): six as Hypothesis property tests, three as source or golden scans. Static HTML views with no JavaScript, CDN or server state |
@@ -50,6 +50,29 @@ it on every run of the suite. [`docs/DEMO.md`](docs/DEMO.md) walks through it st
 | 4. A route change | `fixtures/policy-diff/` | `policy diff` shows `support-reply` moving from `alder-medium` to `alder-small`: worst case of one attempt 18000 to 1800 µUSD |
 
 All amounts are illustrative µUSD (1 USD = 1,000,000 µUSD).
+
+## Yardstick gating a route change (by hand, on fakes)
+
+[`examples/yardstick/`](examples/yardstick/) holds a Yardstick `http` target for the Phase 2 gateway, a six-item
+synthetic suite, two gate files and a script. With a clone of
+[Yardstick](https://github.com/shanelabountyai/yardstick) at commit `49756c3`:
+
+```sh
+bash examples/yardstick/run-demo.sh /path/to/yardstick
+```
+
+It shows `policy diff` for a route change (`support-reply` moves from `alder-small` to `alder-medium`), runs the
+suite through the gateway on `127.0.0.1:8600` under the old policy, pins that run as the baseline, runs it again
+under the new policy, then gates the new run twice: a wiring gate passes (exit 0) and a gate allowing p95 latency
+to rise at most 100 ms fails (400 ms to 900 ms, illustrative; exit 1). The output is committed as
+[`examples/yardstick/transcript.txt`](examples/yardstick/transcript.txt); two runs give byte-identical output.
+
+**The providers are fakes returning canned text, so a Yardstick run over them measures the wiring, cost and
+latency numbers, not answer quality** (PRD section 9). Yardstick reads the gateway's latency but not its cost:
+`cost_usd` is a six-decimal string and Yardstick requires a number, so cost is recorded as an integer µUSD field
+and cannot be gated yet (D-136). The four routing headers are passed to Yardstick as environment variables, the
+only way its `http` target sends a header (D-135). Nothing runs in CI except a test that checks the target
+against a real gateway response and the committed run files (X20).
 
 ## How to read the views
 
@@ -94,9 +117,11 @@ Checks, as CI runs them: `uv sync --locked`, `uv run ruff check . && uv run ruff
   counts. No real vendor's price, latency or quality is shown or implied.
 - **Illustrative prices.** They live in [`fixtures/catalog/illustrative-catalog.yaml`](fixtures/catalog/illustrative-catalog.yaml) and are made up.
 - **Not deployed.** The Phase 2 server binds to `127.0.0.1` only and has no authentication. Nothing is hosted.
-- **Not measured.** No load, throughput, latency or cost-saving figure is claimed anywhere.
-- **Phase 2 is not closed.** Its Yardstick target criteria (X20, X21) are open because the Yardstick repository
-  was not readable from the build runs (D-064). See [`docs/RELEASE_NOTES.md`](docs/RELEASE_NOTES.md).
+- **Not measured.** No measured load, throughput, latency or cost-saving figure is claimed anywhere; latencies shown
+  are the illustrative catalog's declared values.
+- **Phase 2's Yardstick criteria are met on branch `phase-2-yardstick`, not yet merged.** X20 is a CI test;
+  X21 is a by-hand run against `switchyard serve`, output in `NEXT.md` (D-141). The Yardstick gate does not run in CI.
+  See [`docs/RELEASE_NOTES.md`](docs/RELEASE_NOTES.md).
 - **Single process.** The ledger lock is in one process; PRD question Q13 says what a shared store would need.
 - License: MIT, copyright Lab Intelligence, LLC ([`LICENSE`](LICENSE), D-125).
 

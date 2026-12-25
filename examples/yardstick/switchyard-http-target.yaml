@@ -1,0 +1,41 @@
+# Yardstick `http` target for the Switchyard Phase 2 gateway (`switchyard serve`, 127.0.0.1:8600).
+# Written from Yardstick's own target format: src/yardstick/adapters/http.py at
+# shanelabountyai/yardstick 49756c3faf1cdb0bf2a161418e76d9274162fa78 (D-133, D-134).
+#
+# FAKES ONLY. Every provider behind the gateway is a fake that returns canned text, and every price is
+# illustrative. A Yardstick run over this target measures the wiring, cost and latency numbers, not answer
+# quality (PRD section 9). Nothing here is deployed.
+url: http://127.0.0.1:8600/v1/chat/completions
+method: POST
+# OpenAI-shaped body. `max_tokens` is required by the gateway (D-049); a whole-string $input.<path> keeps the
+# value's JSON type, so max_tokens is sent as an integer.
+body:
+  messages:
+    - {role: user, content: $input.prompt}
+  max_tokens: $input.max_tokens
+# Yardstick reads every header value from an environment variable it names, never from this file. These four
+# are routing labels, not secrets (secret: false). examples/yardstick/header-values.txt holds their values and
+# run-demo.sh exports them for the Yardstick process only (D-135).
+headers:
+  X-Switchyard-Team: {env: SWITCHYARD_TEAM, secret: false}
+  X-Switchyard-App: {env: SWITCHYARD_APP, secret: false}
+  X-Switchyard-Use-Case: {env: SWITCHYARD_USE_CASE, secret: false}
+  X-Switchyard-Task-Class: {env: SWITCHYARD_TASK_CLASS, secret: false}
+response:
+  text: choices.0.message.content
+  refused: null              # the gateway has no refusal concept
+  latency_ms: latency_ms     # integer ms, as Yardstick requires
+  # The gateway's `cost_usd` is a six-decimal string ("0.000330", integer money, SW-07); Yardstick requires a
+  # JSON number there, so cost is not mapped to Yardstick's cost metric (D-136). The integer µUSD amount is
+  # recorded as a field instead, so it is still in the run file, in its own unit.
+  cost_usd: null
+  # Every gateway error is a non-2xx status, which Yardstick treats as a failed request before it reads the
+  # body (the run stops, exit 2), so no error path is mapped.
+  error: null
+  fields:
+    model: model
+    rule_id: switchyard.rule_id
+    cost_micro: switchyard.cost_micro
+    cache: switchyard.cache
+    fakes_only: switchyard.fakes_only
+timeout_s: 30

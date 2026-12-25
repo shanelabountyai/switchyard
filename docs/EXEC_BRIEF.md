@@ -10,7 +10,7 @@ below was printed by a command in this repository (named next to it) or read fro
 |---|---|
 | **Who it is for** | Four roles that sit around a company's AI spend: the platform owner who sets routing and fallback, a team lead who owns a budget, an app developer who sends requests, and a finance reviewer who signs off the bill. The real reader of this piece is a hiring manager judging how Shane frames and builds governance tooling |
 | **What was decided** | Money is counted in whole micro-dollars, never fractions. Each attempt reserves its worst-case cost before it runs. Retries are rationed per provider so an outage cannot turn into a retry storm. The cache only serves exact repeats. Every number on a screen points at the ledger lines it came from |
-| **What was left out** | Real providers, keys, hosting, sign-in, a database, multi-server operation, semantic caching, streaming, and any measured speed, load or savings figure. Checking answer quality is left to the sibling project, Yardstick; the hand-off is designed, not built |
+| **What was left out** | Real providers, keys, hosting, sign-in, a database, multi-server operation, semantic caching, streaming, and any measured speed, load or savings figure. Checking answer quality is left to the sibling project, Yardstick; the hand-off runs by hand on fakes, not in CI |
 | **The complete journey** | A request arrives, a rule picks the model, the cache is checked, the budget is reserved, a fake provider answers or fails, failures fall back or stop, and a trace is written that ties to the ledger. Budgets, breakers, traces and a daily report are viewable as static pages. A proposed route change can be previewed with its cost difference before it ships |
 | **Why someone comes back in week three** | Design intent, not usage: mid-month, a team lead opens the budgets page to see spend against their limits, and a platform owner previews a cheaper route before switching it |
 | **Design** | Small, readable Python engines with a fake clock, so the same inputs always give the same output, byte for byte. Thirty worked examples in the spec are enforced as tests |
@@ -64,6 +64,6 @@ claimed.
 
 Nothing is scheduled; the implementation plan ends at Phase 4. Open items are Shane's:
 
-- Phase 2's two Yardstick criteria (X20, X21) wait on giving the scheduled runs access to the Yardstick
-  repository (D-128).
+- Phase 2's two Yardstick criteria (X20, X21) are met on branch `phase-2-yardstick` (D-141); merging its pull
+  request is his call. Yardstick gates a route change by hand on fakes, and cannot gate on cost yet (D-136).
 - The LinkedIn drafts in [`LINKEDIN_DRAFTS.md`](LINKEDIN_DRAFTS.md) are unposted and his to edit.

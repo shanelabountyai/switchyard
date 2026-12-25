@@ -9,3 +9,4 @@ dist/
 build/
 /runs/
 demo-output/
+/yardstick-demo-output/
