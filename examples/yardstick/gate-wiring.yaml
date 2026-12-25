@@ -1,0 +1,10 @@
+# Gate 1 of the demo (D-137): expected to PASS on the new route. Every item is answered by a fake through the
+# support-reply rule, with no drop against the pinned baseline, and p95 latency stays under the rule's own
+# max_latency_ms (3000, fixtures/policy/illustrative-policy.yaml). Illustrative numbers; fakes only.
+min_items: 6
+rules:
+  - metric: pass_rate
+    floor: 1.0
+    max_drop: 0.0
+  - metric: latency_p95_ms
+    max: 3000

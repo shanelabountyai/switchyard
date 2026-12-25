@@ -1,0 +1,100 @@
+# Yardstick gating a Switchyard route change (fakes only)
+Fake providers returning canned text, illustrative prices. Not deployed.
+This measures the wiring, cost and latency numbers, not answer quality (PRD section 9).
+Yardstick: shanelabountyai/yardstick at 49756c3faf1cdb0bf2a161418e76d9274162fa78
+Gateway: switchyard.server.serve.serve on 127.0.0.1:8600 with a fake clock (D-138)
+Below, `yardstick` means: env SWITCHYARD_TEAM=support SWITCHYARD_APP=helpdesk SWITCHYARD_USE_CASE=reply-draft SWITCHYARD_TASK_CLASS=draft uv run --quiet --project <yardstick clone> yardstick
+
+## 1. The route change: support-reply moves from economy to standard (exit 1 = a route changed)
+$ uv run --quiet switchyard policy diff fixtures/policy-diff/illustrative-policy-cheaper.yaml fixtures/policy/illustrative-policy.yaml --catalog fixtures/catalog/illustrative-catalog.yaml --requests fixtures/policy-diff/illustrative-requests.yaml
+Fake providers, illustrative prices. Not deployed.
+
+# Policy diff
+
+Every sample request is routed under the OLD and the NEW policy with the same illustrative catalog.
+Worst cases are µUSD for one attempt. The bound is `max_attempts` times the effective
+`max_cost_micro`, in µUSD.
+
+- `config_version` before: `sha256:03a6e925b9f7ad84108c5910afd8cd4f38ead2333e60b2d2e2bdd6667ae204bf`
+- `config_version` after: `sha256:8162d211b7cbfb1fbd51021547819ad895fd82f841a9d212fe7900ce83e27f46`
+- Applying NEW changes `config_version`, so every cache entry stops matching (PRD 7.1).
+
+## Rules
+
+- added: none
+- removed: none
+- changed: `support-reply`
+
+## Samples
+
+| request | changed | rule before | rule after | chain before | chain after | planned before | planned after | worst case before | worst case after | change | bound before | bound after |
+|---|---|---|---|---|---|---|---|---:|---:|---:|---:|---:|
+| PD-01 | yes | support-reply | support-reply | [alder-small, birch-small, alder-medium] | [alder-medium] | alder-small | alder-medium | 1800 | 18000 | 16200 | 60000 | 60000 |
+| PD-02 | no | support-triage | support-triage | [alder-small, birch-small] | [alder-small, birch-small] | alder-small | alder-small | 120 | 120 | 0 | 1500 | 1500 |
+
+1 of 2 sample(s) changed rule or chain.
+[exit 1]
+
+## 2. Gateway with the OLD policy (fixtures/policy-diff/illustrative-policy-cheaper.yaml)
+gateway ready: {'fakes_only': True, 'illustrative': True, 'status': 'ok'}
+
+## 2a. Run the suite through it
+$ yardstick run -s examples/yardstick/suite-reply-draft.yaml --http examples/yardstick/switchyard-http-target.yaml --target-name support-reply --no-git --fixed-clock 2026-12-24T00:00:00Z -o yardstick-demo-output/runs/old.json
+sha256:e4706035a8eba1ee  switchyard-reply-draft  6/6 passed  -> yardstick-demo-output/runs/old.json
+[exit 0]
+--- gateway log (old) ---
+Fake clock from 2026-12-01T00:00:00.000Z (examples/yardstick/serve_fake_clock.py; D-138)
+Fake providers and illustrative prices only. Listening on 127.0.0.1 only. Not for deployment.
+Listening on http://127.0.0.1:8600  (fake controls off)
+--- gateway exit 0; 6 trace lines, 12 ledger lines ---
+yardstick-demo-output/runs/old.json: models ['alder-small']; cost_micro per item [36, 36, 36, 35, 36, 35]; total 214 µUSD (illustrative)
+
+## 3. Pin the old route's run as the baseline
+$ yardstick baseline pin yardstick-demo-output/runs/old.json --baselines-dir yardstick-demo-output/baselines
+pinned sha256:e4706035a8eba1ee -> yardstick-demo-output/baselines/switchyard-reply-draft__support-reply.json
+[exit 0]
+
+## 4. Gateway with the NEW policy (fixtures/policy/illustrative-policy.yaml)
+gateway ready: {'fakes_only': True, 'illustrative': True, 'status': 'ok'}
+
+## 4a. Run the same suite through it
+$ yardstick run -s examples/yardstick/suite-reply-draft.yaml --http examples/yardstick/switchyard-http-target.yaml --target-name support-reply --no-git --fixed-clock 2026-12-24T00:00:00Z -o yardstick-demo-output/runs/new.json
+sha256:b53904d9c950e16c  switchyard-reply-draft  6/6 passed  -> yardstick-demo-output/runs/new.json
+[exit 0]
+--- gateway log (new) ---
+Fake clock from 2026-12-01T00:00:00.000Z (examples/yardstick/serve_fake_clock.py; D-138)
+Fake providers and illustrative prices only. Listening on 127.0.0.1 only. Not for deployment.
+Listening on http://127.0.0.1:8600  (fake controls off)
+--- gateway exit 0; 6 trace lines, 12 ledger lines ---
+yardstick-demo-output/runs/new.json: models ['alder-medium']; cost_micro per item [356, 352, 354, 348, 352, 350]; total 2112 µUSD (illustrative)
+
+## 5. Compare old and new
+$ yardstick compare yardstick-demo-output/runs/old.json yardstick-demo-output/runs/new.json
+metric                                      A                B         change
+pass_rate                              100.0%           100.0%        ±0.0 pt
+mean_score                             100.0%           100.0%        ±0.0 pt
+latency_p50_ms                         400 ms           900 ms        +500 ms
+latency_p95_ms                         400 ms           900 ms        +500 ms
+cost_total_usd                   not reported     not reported            n/a
+cost_per_item_usd                not reported     not reported            n/a
+rate:field-equals                      100.0%           100.0%        ±0.0 pt
+rate:regex                             100.0%           100.0%        ±0.0 pt
+newly failing: -
+newly passing: -
+[exit 0]
+
+## 6. Gate 1 (wiring, p95 latency ceiling 3000 ms): expected to pass
+$ yardstick gate yardstick-demo-output/runs/new.json -c examples/yardstick/gate-wiring.yaml --baselines-dir yardstick-demo-output/baselines
+PASS    pass_rate                    ok
+PASS    latency_p95_ms               ok
+gate PASSED
+[exit 0]
+
+## 7. Gate 2 (p95 latency may rise at most 100 ms over the baseline): expected to fail
+$ yardstick gate yardstick-demo-output/runs/new.json -c examples/yardstick/gate-latency-rise.yaml --baselines-dir yardstick-demo-output/baselines
+PASS    pass_rate                    ok
+FAIL    latency_p95_ms               rose 500 ms (max 100 ms)
+gate FAILED
+[exit 1]
+
+Done. Run files and baselines are under yardstick-demo-output/. Fakes only: no claim about answer quality.
