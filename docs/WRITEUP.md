@@ -14,7 +14,8 @@ chooses a model by policy, falls back when a provider is unhealthy, holds each t
 repeats from a cache, and writes a trace per request that adds up exactly to a ledger.
 
 The promise it shares with its siblings: **every number can be traced to where it came from.** It governs spend
-and reliability only. It never says an answer is good; that is Yardstick's job (PRD section 9; run by hand on fakes in `examples/yardstick/`, not in CI).
+and reliability only. It never says an answer is good; that is Yardstick's job (PRD section 9; run by hand on fakes in `examples/yardstick/`, not in CI, which checks wiring and latency
+numbers, not quality).
 
 ## 2. Shape of the code
 

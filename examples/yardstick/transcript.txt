@@ -5,7 +5,7 @@ Yardstick: shanelabountyai/yardstick at 49756c3faf1cdb0bf2a161418e76d9274162fa78
 Gateway: switchyard.server.serve.serve on 127.0.0.1:8600 with a fake clock (D-138)
 Below, `yardstick` means: env SWITCHYARD_TEAM=support SWITCHYARD_APP=helpdesk SWITCHYARD_USE_CASE=reply-draft SWITCHYARD_TASK_CLASS=draft uv run --quiet --project <yardstick clone> yardstick
 
-## 1. The route change: support-reply moves from economy to standard (exit 1 = a route changed)
+## 1. The route change: support-reply moves from [economy, standard] to [standard, premium] (exit 1 = a route changed)
 $ uv run --quiet switchyard policy diff fixtures/policy-diff/illustrative-policy-cheaper.yaml fixtures/policy/illustrative-policy.yaml --catalog fixtures/catalog/illustrative-catalog.yaml --requests fixtures/policy-diff/illustrative-requests.yaml
 Fake providers, illustrative prices. Not deployed.
 

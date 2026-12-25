@@ -29,7 +29,9 @@ response:
   # JSON number there, so cost is not mapped to Yardstick's cost metric (D-136). The integer µUSD amount is
   # recorded as a field instead, so it is still in the run file, in its own unit.
   cost_usd: null
-  error: error.code
+  # Every gateway error is a non-2xx status, which Yardstick treats as a failed request before it reads the
+  # body (the run stops, exit 2), so no error path is mapped.
+  error: null
   fields:
     model: model
     rule_id: switchyard.rule_id

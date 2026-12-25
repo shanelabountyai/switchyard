@@ -21,6 +21,14 @@ if [ "$(git -C "$YS" rev-parse HEAD 2>/dev/null)" != "$YARDSTICK_PIN" ]; then
   echo "error: $YS is not a Yardstick clone at $YARDSTICK_PIN" >&2
   exit 2
 fi
+if [ ! -f examples/yardstick/run-serve-cli.sh ]; then
+  echo "error: run this from the switchyard repository root" >&2
+  exit 2
+fi
+if uv run --quiet python -c 'import socket, sys; sys.exit(0 if socket.socket().connect_ex(("127.0.0.1", 8600)) == 0 else 1)' 2>/dev/null; then
+  echo "error: something is already listening on 127.0.0.1:8600; stop it and run again" >&2
+  exit 2
+fi
 EX=examples/yardstick
 OUT=yardstick-demo-output/serve-cli
 rm -rf "$OUT"
@@ -32,6 +40,9 @@ while IFS= read -r line; do
   case "$line" in ''|'#'*) ;; *) YS_ENV+=("$line") ;; esac
 done < "$EX/header-values.txt"
 
+echo "# Yardstick http target against the switchyard serve command (real clock; fakes only)"
+echo "Fake providers returning canned text, illustrative prices. Not deployed."
+echo "This measures the wiring, cost and latency numbers, not answer quality (PRD section 9)."
 echo "Yardstick: shanelabountyai/yardstick at $YARDSTICK_PIN"
 echo "$ uv run switchyard serve --catalog fixtures/catalog/illustrative-catalog.yaml --policy fixtures/policy/illustrative-policy.yaml --teams fixtures/teams/illustrative-teams.yaml --data-dir $OUT/data"
 uv run --quiet switchyard serve --catalog fixtures/catalog/illustrative-catalog.yaml \
@@ -50,11 +61,16 @@ for _ in range(200):
 else:
     raise SystemExit("gateway did not start")
 PY
+if [ "${PIPESTATUS[0]}" -ne 0 ] || ! kill -0 "$PID" 2>/dev/null; then
+  echo "error: switchyard serve did not start; see $OUT/serve.log" >&2
+  exit 2
+fi
 echo "$ env $(printf '%s ' "${YS_ENV[@]}")uv run --project <yardstick clone> yardstick run -s $EX/suite-reply-draft.yaml --http $EX/switchyard-http-target.yaml --target-name support-reply --no-git -o $OUT/run.json"
 env "${YS_ENV[@]}" uv run --quiet --project "$YS" yardstick run -s "$EX/suite-reply-draft.yaml" \
   --http "$EX/switchyard-http-target.yaml" --target-name support-reply --no-git -o "$OUT/run.json" 2>&1 | quiet
-echo "[yardstick run exit ${PIPESTATUS[0]}]"
-kill -TERM "$PID"
+RUN_CODE=${PIPESTATUS[0]}
+echo "[yardstick run exit $RUN_CODE]"
+kill -TERM "$PID" 2>/dev/null
 wait "$PID"
 CODE=$?
 echo "--- switchyard serve output ---"
@@ -67,5 +83,6 @@ for i in run["items"]:
     o = i["output"]
     latency, cost = o["latency_ms"], o["fields"]["cost_micro"]
     print(i["item_id"], "passed" if i["passed"] else "FAILED", o["fields"]["model"],
-          f"latency_ms={latency}", f"cost_micro={cost} (illustrative)")
+          f"latency_ms={latency} (real clock over a fake latency)", f"cost_micro={cost} (illustrative)")
 ' "$OUT/run.json" 2>&1 | quiet
+[ "$RUN_CODE" -eq 0 ] || exit 1

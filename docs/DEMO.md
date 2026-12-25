@@ -119,8 +119,8 @@ This stop needs a clone of [Yardstick](https://github.com/shanelabountyai/yardst
 `49756c3faf1cdb0bf2a161418e76d9274162fa78`; the script refuses any other. From this repository's root:
 
 ```sh
-bash examples/yardstick/run-demo.sh /path/to/yardstick > transcript.txt
-cmp transcript.txt examples/yardstick/transcript.txt   # exit 0: same output as committed
+bash examples/yardstick/run-demo.sh /path/to/yardstick > /tmp/yardstick-transcript.txt
+cmp /tmp/yardstick-transcript.txt examples/yardstick/transcript.txt   # exit 0: same output as committed
 ```
 
 It runs the same route change in the other direction from Stop 4: `support-reply` moves from

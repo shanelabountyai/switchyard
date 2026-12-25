@@ -174,8 +174,8 @@ def _output(target: dict[str, Any], doc: dict[str, Any]) -> dict[str, Any]:
     assert isinstance(text, str), f"text at {mapping['text']!r} must be a string"
     latency = _get_path(doc, mapping["latency_ms"])
     assert isinstance(latency, int) and not isinstance(latency, bool), "latency_ms must be an int"
-    error = _get_path(doc, mapping["error"])
-    assert error is MISSING, "a 200 carries no error object"
+    assert mapping["error"] is None  # gateway errors are non-2xx statuses; Yardstick stops before the body
+    assert "error" not in doc
     fields: dict[str, Any] = {}
     for name, path in sorted(mapping["fields"].items()):
         value = _get_path(doc, path)
@@ -213,6 +213,8 @@ def test_the_four_headers_and_max_tokens_are_sent() -> None:
     for source in target["headers"].values():
         assert set(source) == {"env", "secret"} and source["secret"] is False
         assert re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", source["env"]) and env[source["env"]]
+        value = env[source["env"]]
+        assert value == value.strip() and value.isascii() and "\r" not in value and "\n" not in value
     assert target["body"]["max_tokens"] == "$input.max_tokens"
     assert target["body"]["messages"] == [{"role": "user", "content": "$input.prompt"}]
     for item in _suite_items():
@@ -223,7 +225,8 @@ def test_the_four_headers_and_max_tokens_are_sent() -> None:
 def test_cost_usd_is_a_string_so_it_is_not_mapped() -> None:
     """D-136: Yardstick needs a JSON number at cost_usd; the gateway sends a six-decimal string (SW-07)."""
     mapping = _target()["response"]
-    assert mapping["cost_usd"] is None and mapping["refused"] is None
+    assert set(mapping) <= {"text", "refused", "latency_ms", "cost_usd", "error", "fields"}
+    assert mapping["cost_usd"] is None and mapping["refused"] is None and mapping["error"] is None
     assert mapping["fields"]["cost_micro"] == "switchyard.cost_micro"
 
 

@@ -44,7 +44,17 @@ step() {  # step "title" command...: print the command, its output and its exit 
   "$@" 2>&1 | quiet
   local code=${PIPESTATUS[0]}
   printf '[exit %s]\n' "$code"
+  CODES+=("$code")
   return 0
+}
+CODES=()
+
+port_busy() {  # exit 0 if something already accepts connections on 127.0.0.1:8600
+  uv run --quiet python -c '
+import socket, sys
+s = socket.socket()
+sys.exit(0 if s.connect_ex(("127.0.0.1", 8600)) == 0 else 1)
+' 2>/dev/null
 }
 
 # The four routing header values, for the Yardstick process only (D-135).
@@ -55,6 +65,10 @@ done < "$EX/header-values.txt"
 yardstick() { env "${YS_ENV[@]}" uv run --quiet --project "$YS" yardstick "$@"; }
 
 start_gateway() {  # start_gateway NAME POLICY
+  if port_busy; then
+    echo "error: something is already listening on 127.0.0.1:8600; stop it and run again" >&2
+    exit 2
+  fi
   uv run --quiet python "$EX/serve_fake_clock.py" --policy "$2" --data-dir "$OUT/gateway-$1" \
     > "$OUT/gateway-$1.log" 2>&1 &
   GATEWAY_PID=$!
@@ -71,12 +85,20 @@ for _ in range(200):
 else:
     raise SystemExit("gateway did not start")
 PY
+  if [ "${PIPESTATUS[0]}" -ne 0 ] || ! kill -0 "$GATEWAY_PID" 2>/dev/null; then
+    echo "error: the $1 gateway did not start; see $OUT/gateway-$1.log" >&2
+    exit 2
+  fi
 }
 
 stop_gateway() {  # stop_gateway NAME
-  kill -TERM "$GATEWAY_PID"
+  kill -TERM "$GATEWAY_PID" 2>/dev/null
   wait "$GATEWAY_PID"
   local code=$?
+  if [ ! -f "$OUT/gateway-$1/traces.jsonl" ] || [ ! -f "$OUT/gateway-$1/ledger.jsonl" ]; then
+    echo "error: the $1 gateway wrote no trace or ledger file; see $OUT/gateway-$1.log" >&2
+    exit 2
+  fi
   printf -- '--- gateway log (%s) ---\n' "$1"
   quiet < "$OUT/gateway-$1.log"
   printf -- '--- gateway exit %s; %s trace lines, %s ledger lines ---\n' "$code" \
@@ -100,7 +122,7 @@ echo "Yardstick: shanelabountyai/yardstick at $YARDSTICK_PIN"
 echo "Gateway: switchyard.server.serve.serve on 127.0.0.1:8600 with a fake clock (D-138)"
 echo "Below, \`yardstick\` means: env $(printf '%s ' "${YS_ENV[@]}")uv run --quiet --project <yardstick clone> yardstick"
 
-step "1. The route change: support-reply moves from economy to standard (exit 1 = a route changed)" \
+step "1. The route change: support-reply moves from [economy, standard] to [standard, premium] (exit 1 = a route changed)" \
   uv run --quiet switchyard policy diff "$OLD" "$NEW" \
   --catalog fixtures/catalog/illustrative-catalog.yaml --requests fixtures/policy-diff/illustrative-requests.yaml
 
@@ -131,5 +153,11 @@ step "6. Gate 1 (wiring, p95 latency ceiling 3000 ms): expected to pass" \
 step "7. Gate 2 (p95 latency may rise at most 100 ms over the baseline): expected to fail" \
   yardstick gate "$OUT/runs/new.json" -c "$EX/gate-latency-rise.yaml" --baselines-dir "$OUT/baselines"
 
+# Every step must give its expected exit code, or the transcript above is not the demo (stderr only, so a
+# good run's transcript is unchanged): policy diff 1, run 0, pin 0, run 0, compare 0, gate 0, gate 1.
+if [ "${CODES[*]}" != "1 0 0 0 0 0 1" ]; then
+  echo "error: exit codes ${CODES[*]}, expected 1 0 0 0 0 0 1; this is not the demo's result" >&2
+  exit 1
+fi
 echo
 echo "Done. Run files and baselines are under $OUT/. Fakes only: no claim about answer quality."
