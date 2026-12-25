@@ -1,5 +1,202 @@
 # NEXT: Switchyard
 
+## 2026-12-24: Phase 2 X20 and X21 met (scheduled run, branch `phase-2-yardstick`)
+
+**X20 and X21 are met on this branch; Phase 2 closes when its draft pull request merges.** Shane's go: chat
+2026-12-24, "Yardstick + Switchyard demo" (D-133). **Nothing is deployed. Every provider is a fake returning
+canned text, so a Yardstick run over them measures the wiring, cost and latency numbers, not answer quality.
+Prices and latencies are illustrative. No API key, no network call beyond 127.0.0.1, no live model call.** No
+connector was called; GitHub only through `gh api`. Nothing was changed in the Yardstick repository.
+
+### Built
+
+| Path | What it is |
+|---|---|
+| `examples/yardstick/switchyard-http-target.yaml` | Yardstick `http` target for the gateway on 127.0.0.1:8600, written from `src/yardstick/adapters/http.py` at `49756c3` |
+| `examples/yardstick/suite-reply-draft.yaml`, `gate-wiring.yaml`, `gate-latency-rise.yaml`, `header-values.txt` | Six synthetic items (wiring scorers only); a gate that passes and a gate that fails; the four routing header values (not secrets) |
+| `examples/yardstick/run-demo.sh`, `serve_fake_clock.py`, `transcript.txt`, `runs/` | The repeatable demo (fake clock, D-138), its committed output and run files |
+| `examples/yardstick/run-serve-cli.sh`, `serve-cli-output.txt` | The same target against the `switchyard serve` command itself (real clock) |
+| `tests/http/test_yardstick_target.py` | 8 tests: X20 (paths and Yardstick's types against a live gateway on 127.0.0.1), the demo's drift check (D-140) |
+| PRD section 9, README, `docs/DEMO.md` (Stop 5), `RELEASE_NOTES.md`, `WRITEUP.md`, `EXEC_BRIEF.md`, `demo.py` closing line | Docs for what is now built; PRD section 9 corrected on `cost_usd` and given a per-step status |
+
+### Exit criteria
+
+| # | Met? | Evidence |
+|---|---|---|
+| X20 | met | `tests/http/test_yardstick_target.py` in the suite (CI `check` job); every path the target names exists with the type Yardstick reads, in real responses under both policies |
+| X21 | met | `run-serve-cli.sh`: the target run against `switchyard serve` on this machine, command and output below; plus the deterministic demo below |
+
+### Decided (D-133 to D-142)
+
+- D-064 answered (D-135): Yardstick sends the four headers, but only from environment variable **names**; the
+  scripts pass the four non-secret values to the Yardstick process only. `max_tokens` goes as `$input.max_tokens`
+  (an integer). D-049 unchanged.
+- **New finding (D-136):** Yardstick refuses the gateway's string `cost_usd` (a run fails with exit 2), so cost is
+  unmapped and recorded as an integer `cost_micro` field. Cost cannot be gated yet; the demo gates on latency.
+- Demo direction is an upgrade (D-137); fake-clock launcher outside `src/` (D-138); X20 over a loopback socket
+  (D-139); drift check as a test, no workflow edit (D-140); docs (D-141); review (D-142).
+
+### Independent review (model "fable", fresh agent)
+
+1 must-fix, 6 should-fix, 8 nits; no dishonesty found; the transcript reproduced byte for byte. All fixed except
+S6 (Shane's): see D-142. The main fix: both scripts printed a wrong transcript and exited 0 when port 8600 was
+taken; they now exit 2, and `run-demo.sh` exits 1 unless every step gives its expected exit code. The reviewer
+did not re-review the fixes.
+
+### Gate (on the final tree)
+
+`uv sync --locked` exit 0; `ruff check` "All checks passed!"; `ruff format --check` "122 files already
+formatted"; `mypy` "Success: no issues found in 102 source files"; `pytest` **745 passed** (main `bf88025`: 737);
+example report drift exit 0; example views drift clean. `run-demo.sh` twice: exit 0 both, stderr empty, `cmp`
+exit 0. Busy port: both scripts exit 2 with an error. CI: see the pull request.
+
+### Transcript: `bash examples/yardstick/run-demo.sh /home/claude/yardstick` (Yardstick `49756c3`)
+
+```text
+# Yardstick gating a Switchyard route change (fakes only)
+Fake providers returning canned text, illustrative prices. Not deployed.
+This measures the wiring, cost and latency numbers, not answer quality (PRD section 9).
+Yardstick: shanelabountyai/yardstick at 49756c3faf1cdb0bf2a161418e76d9274162fa78
+Gateway: switchyard.server.serve.serve on 127.0.0.1:8600 with a fake clock (D-138)
+Below, `yardstick` means: env SWITCHYARD_TEAM=support SWITCHYARD_APP=helpdesk SWITCHYARD_USE_CASE=reply-draft SWITCHYARD_TASK_CLASS=draft uv run --quiet --project <yardstick clone> yardstick
+
+## 1. The route change: support-reply moves from [economy, standard] to [standard, premium] (exit 1 = a route changed)
+$ uv run --quiet switchyard policy diff fixtures/policy-diff/illustrative-policy-cheaper.yaml fixtures/policy/illustrative-policy.yaml --catalog fixtures/catalog/illustrative-catalog.yaml --requests fixtures/policy-diff/illustrative-requests.yaml
+Fake providers, illustrative prices. Not deployed.
+
+# Policy diff
+
+Every sample request is routed under the OLD and the NEW policy with the same illustrative catalog.
+Worst cases are µUSD for one attempt. The bound is `max_attempts` times the effective
+`max_cost_micro`, in µUSD.
+
+- `config_version` before: `sha256:03a6e925b9f7ad84108c5910afd8cd4f38ead2333e60b2d2e2bdd6667ae204bf`
+- `config_version` after: `sha256:8162d211b7cbfb1fbd51021547819ad895fd82f841a9d212fe7900ce83e27f46`
+- Applying NEW changes `config_version`, so every cache entry stops matching (PRD 7.1).
+
+## Rules
+
+- added: none
+- removed: none
+- changed: `support-reply`
+
+## Samples
+
+| request | changed | rule before | rule after | chain before | chain after | planned before | planned after | worst case before | worst case after | change | bound before | bound after |
+|---|---|---|---|---|---|---|---|---:|---:|---:|---:|---:|
+| PD-01 | yes | support-reply | support-reply | [alder-small, birch-small, alder-medium] | [alder-medium] | alder-small | alder-medium | 1800 | 18000 | 16200 | 60000 | 60000 |
+| PD-02 | no | support-triage | support-triage | [alder-small, birch-small] | [alder-small, birch-small] | alder-small | alder-small | 120 | 120 | 0 | 1500 | 1500 |
+
+1 of 2 sample(s) changed rule or chain.
+[exit 1]
+
+## 2. Gateway with the OLD policy (fixtures/policy-diff/illustrative-policy-cheaper.yaml)
+gateway ready: {'fakes_only': True, 'illustrative': True, 'status': 'ok'}
+
+## 2a. Run the suite through it
+$ yardstick run -s examples/yardstick/suite-reply-draft.yaml --http examples/yardstick/switchyard-http-target.yaml --target-name support-reply --no-git --fixed-clock 2026-12-24T00:00:00Z -o yardstick-demo-output/runs/old.json
+sha256:e4706035a8eba1ee  switchyard-reply-draft  6/6 passed  -> yardstick-demo-output/runs/old.json
+[exit 0]
+--- gateway log (old) ---
+Fake clock from 2026-12-01T00:00:00.000Z (examples/yardstick/serve_fake_clock.py; D-138)
+Fake providers and illustrative prices only. Listening on 127.0.0.1 only. Not for deployment.
+Listening on http://127.0.0.1:8600  (fake controls off)
+--- gateway exit 0; 6 trace lines, 12 ledger lines ---
+yardstick-demo-output/runs/old.json: models ['alder-small']; cost_micro per item [36, 36, 36, 35, 36, 35]; total 214 µUSD (illustrative)
+
+## 3. Pin the old route's run as the baseline
+$ yardstick baseline pin yardstick-demo-output/runs/old.json --baselines-dir yardstick-demo-output/baselines
+pinned sha256:e4706035a8eba1ee -> yardstick-demo-output/baselines/switchyard-reply-draft__support-reply.json
+[exit 0]
+
+## 4. Gateway with the NEW policy (fixtures/policy/illustrative-policy.yaml)
+gateway ready: {'fakes_only': True, 'illustrative': True, 'status': 'ok'}
+
+## 4a. Run the same suite through it
+$ yardstick run -s examples/yardstick/suite-reply-draft.yaml --http examples/yardstick/switchyard-http-target.yaml --target-name support-reply --no-git --fixed-clock 2026-12-24T00:00:00Z -o yardstick-demo-output/runs/new.json
+sha256:b53904d9c950e16c  switchyard-reply-draft  6/6 passed  -> yardstick-demo-output/runs/new.json
+[exit 0]
+--- gateway log (new) ---
+Fake clock from 2026-12-01T00:00:00.000Z (examples/yardstick/serve_fake_clock.py; D-138)
+Fake providers and illustrative prices only. Listening on 127.0.0.1 only. Not for deployment.
+Listening on http://127.0.0.1:8600  (fake controls off)
+--- gateway exit 0; 6 trace lines, 12 ledger lines ---
+yardstick-demo-output/runs/new.json: models ['alder-medium']; cost_micro per item [356, 352, 354, 348, 352, 350]; total 2112 µUSD (illustrative)
+
+## 5. Compare old and new
+$ yardstick compare yardstick-demo-output/runs/old.json yardstick-demo-output/runs/new.json
+metric                                      A                B         change
+pass_rate                              100.0%           100.0%        ±0.0 pt
+mean_score                             100.0%           100.0%        ±0.0 pt
+latency_p50_ms                         400 ms           900 ms        +500 ms
+latency_p95_ms                         400 ms           900 ms        +500 ms
+cost_total_usd                   not reported     not reported            n/a
+cost_per_item_usd                not reported     not reported            n/a
+rate:field-equals                      100.0%           100.0%        ±0.0 pt
+rate:regex                             100.0%           100.0%        ±0.0 pt
+newly failing: -
+newly passing: -
+[exit 0]
+
+## 6. Gate 1 (wiring, p95 latency ceiling 3000 ms): expected to pass
+$ yardstick gate yardstick-demo-output/runs/new.json -c examples/yardstick/gate-wiring.yaml --baselines-dir yardstick-demo-output/baselines
+PASS    pass_rate                    ok
+PASS    latency_p95_ms               ok
+gate PASSED
+[exit 0]
+
+## 7. Gate 2 (p95 latency may rise at most 100 ms over the baseline): expected to fail
+$ yardstick gate yardstick-demo-output/runs/new.json -c examples/yardstick/gate-latency-rise.yaml --baselines-dir yardstick-demo-output/baselines
+PASS    pass_rate                    ok
+FAIL    latency_p95_ms               rose 500 ms (max 100 ms)
+gate FAILED
+[exit 1]
+
+Done. Run files and baselines are under yardstick-demo-output/. Fakes only: no claim about answer quality.
+```
+
+### X21 evidence: `bash examples/yardstick/run-serve-cli.sh /home/claude/yardstick`
+
+```text
+# Yardstick http target against the switchyard serve command (real clock; fakes only)
+Fake providers returning canned text, illustrative prices. Not deployed.
+This measures the wiring, cost and latency numbers, not answer quality (PRD section 9).
+Yardstick: shanelabountyai/yardstick at 49756c3faf1cdb0bf2a161418e76d9274162fa78
+$ uv run switchyard serve --catalog fixtures/catalog/illustrative-catalog.yaml --policy fixtures/policy/illustrative-policy.yaml --teams fixtures/teams/illustrative-teams.yaml --data-dir yardstick-demo-output/serve-cli/data
+$ env SWITCHYARD_TEAM=support SWITCHYARD_APP=helpdesk SWITCHYARD_USE_CASE=reply-draft SWITCHYARD_TASK_CLASS=draft uv run --project <yardstick clone> yardstick run -s examples/yardstick/suite-reply-draft.yaml --http examples/yardstick/switchyard-http-target.yaml --target-name support-reply --no-git -o yardstick-demo-output/serve-cli/run.json
+sha256:28f8b0ba55baad62  switchyard-reply-draft  6/6 passed  -> yardstick-demo-output/serve-cli/run.json
+[yardstick run exit 0]
+--- switchyard serve output ---
+Fake providers and illustrative prices only. Listening on 127.0.0.1 only. Not for deployment.
+Listening on http://127.0.0.1:8600  (fake controls off)
+--- switchyard serve exit 143 (stopped with SIGTERM, which ends the process: 143 is expected) ---
+reply-01 passed alder-medium latency_ms=900 (real clock over a fake latency) cost_micro=356 (illustrative)
+reply-02 passed alder-medium latency_ms=900 (real clock over a fake latency) cost_micro=352 (illustrative)
+reply-03 passed alder-medium latency_ms=900 (real clock over a fake latency) cost_micro=354 (illustrative)
+reply-04 passed alder-medium latency_ms=901 (real clock over a fake latency) cost_micro=348 (illustrative)
+reply-05 passed alder-medium latency_ms=901 (real clock over a fake latency) cost_micro=352 (illustrative)
+reply-06 passed alder-medium latency_ms=900 (real clock over a fake latency) cost_micro=350 (illustrative)
+```
+
+### Not verified
+
+- A machine other than this container; Shane's own run of the scripts.
+- No CI step runs Yardstick; the full byte comparison of the transcript is local only (D-140).
+- The reviewer did not re-review its fixes.
+
+### Open
+
+- Cost gating needs D-136 (d) or (e).
+- PRD section 9 step 1 (`eval` blocks), step 2 in CI, pinning on merge, and the `min_tier` rule stay a design.
+
+### You:
+
+- You: review the draft PR; it is a draft by this run's instructions, so mark it ready to let merge-if-green (D-076) apply.
+- You: run `bash examples/yardstick/run-demo.sh /path/to/yardstick` once yourself and `cmp` with `examples/yardstick/transcript.txt`.
+- You: choose D-136 (cost): keep, Yardstick accepts a decimal string, or the gateway adds a JSON-number field.
+- You: confirm D-135 (headers passed as per-process environment values) reads right against "no environment variables".
+- You: update `CLAUDE.md`'s "PRD section 9 describes a design (not built)" line (D-142, S6); the run does not edit the rules.
+
 ## 2026-12-08: PR #9 reviewed and fixed; closure built (scheduled run, branch `closure/2026-12-07`)
 
 **Closure status: done in the repository, not merged.** The plan ends at Phase 4; no Phase 5 was started.
