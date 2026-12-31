@@ -8,7 +8,9 @@
 # fake clock, and why this script's output is pasted in NEXT.md but not compared byte for byte.
 #
 # FAKES ONLY. Canned text, illustrative prices, 127.0.0.1 only. Not deployed. Measures wiring, cost and
-# latency numbers, not answer quality (PRD section 9). Writes only under ./yardstick-demo-output/serve-cli/.
+# latency numbers, not answer quality (PRD section 9). In this repository it writes only under
+# ./yardstick-demo-output/serve-cli/. `uv run --project` installs Yardstick's own packages into its clone (.venv)
+# if they are not there yet, which downloads them.
 set -uo pipefail
 
 YARDSTICK_PIN=49756c3faf1cdb0bf2a161418e76d9274162fa78
@@ -19,6 +21,10 @@ fi
 YS=$(cd "$1" && pwd) || exit 2
 if [ "$(git -C "$YS" rev-parse HEAD 2>/dev/null)" != "$YARDSTICK_PIN" ]; then
   echo "error: $YS is not a Yardstick clone at $YARDSTICK_PIN" >&2
+  exit 2
+fi
+if [ -n "$(git -C "$YS" status --porcelain --untracked-files=no)" ]; then
+  echo "error: $YS has uncommitted changes to tracked files; use a clean clone at the pinned commit" >&2
   exit 2
 fi
 if [ ! -f examples/yardstick/run-serve-cli.sh ]; then
@@ -33,6 +39,20 @@ EX=examples/yardstick
 OUT=yardstick-demo-output/serve-cli
 rm -rf "$OUT"
 mkdir -p "$OUT"
+
+# Never leave a gateway behind: stop it on any exit, including Ctrl-C and TERM (D-144). Yardstick has a
+# 30-second timeout per request (timeout_s in the target); there is no timeout on the whole run.
+GATEWAY_PID=
+cleanup() {
+  if [ -n "$GATEWAY_PID" ]; then
+    kill -TERM "$GATEWAY_PID" 2>/dev/null
+    wait "$GATEWAY_PID" 2>/dev/null
+  fi
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
 quiet() { sed -e '/^warning: The `UV_/d'; }
 
 YS_ENV=()
@@ -48,7 +68,7 @@ echo "$ uv run switchyard serve --catalog fixtures/catalog/illustrative-catalog.
 uv run --quiet switchyard serve --catalog fixtures/catalog/illustrative-catalog.yaml \
   --policy fixtures/policy/illustrative-policy.yaml --teams fixtures/teams/illustrative-teams.yaml \
   --data-dir "$OUT/data" > "$OUT/serve.log" 2>&1 &
-PID=$!
+GATEWAY_PID=$!
 uv run --quiet python - <<'PY' 2>&1 | quiet
 import time, urllib.request
 opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -61,7 +81,7 @@ for _ in range(200):
 else:
     raise SystemExit("gateway did not start")
 PY
-if [ "${PIPESTATUS[0]}" -ne 0 ] || ! kill -0 "$PID" 2>/dev/null; then
+if [ "${PIPESTATUS[0]}" -ne 0 ] || ! kill -0 "$GATEWAY_PID" 2>/dev/null; then
   echo "error: switchyard serve did not start; see $OUT/serve.log" >&2
   exit 2
 fi
@@ -70,9 +90,10 @@ env "${YS_ENV[@]}" uv run --quiet --project "$YS" yardstick run -s "$EX/suite-re
   --http "$EX/switchyard-http-target.yaml" --target-name support-reply --no-git -o "$OUT/run.json" 2>&1 | quiet
 RUN_CODE=${PIPESTATUS[0]}
 echo "[yardstick run exit $RUN_CODE]"
-kill -TERM "$PID" 2>/dev/null
-wait "$PID"
+kill -TERM "$GATEWAY_PID" 2>/dev/null
+wait "$GATEWAY_PID"
 CODE=$?
+GATEWAY_PID=
 echo "--- switchyard serve output ---"
 quiet < "$OUT/serve.log"
 echo "--- switchyard serve exit $CODE (stopped with SIGTERM, which ends the process: 143 is expected) ---"
@@ -84,5 +105,7 @@ for i in run["items"]:
     latency, cost = o["latency_ms"], o["fields"]["cost_micro"]
     print(i["item_id"], "passed" if i["passed"] else "FAILED", o["fields"]["model"],
           f"latency_ms={latency} (real clock over a fake latency)", f"cost_micro={cost} (illustrative)")
+if len(run["items"]) != 6:
+    raise SystemExit("error: the run file does not hold six items; an empty run proves nothing")
 ' "$OUT/run.json" 2>&1 | quiet
-[ "$RUN_CODE" -eq 0 ] || exit 1
+[ "${PIPESTATUS[0]}" -eq 0 ] && [ "$RUN_CODE" -eq 0 ] || exit 1
