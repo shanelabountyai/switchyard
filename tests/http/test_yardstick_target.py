@@ -280,3 +280,41 @@ def test_transcript_agrees_with_the_run_files() -> None:
     assert f"FAIL    latency_p95_ms               rose {new_ms - old_ms} ms (max 100 ms)" in transcript
     assert transcript.count("gate PASSED\n[exit 0]") == 1
     assert transcript.count("gate FAILED\n[exit 1]") == 1
+
+
+def test_the_gate_files_give_the_decisions_the_transcript_shows() -> None:
+    """D-145: Yardstick is not in CI, so check the committed gates against the committed runs. Gate 1 allows
+    the new route's latency and demands every item pass; gate 2 allows less than the rise the runs show."""
+    wiring = yaml.safe_load((EXAMPLE / "gate-wiring.yaml").read_text(encoding="utf-8"))
+    rise = yaml.safe_load((EXAMPLE / "gate-latency-rise.yaml").read_text(encoding="utf-8"))
+    latency = {
+        run: max(i["output"]["latency_ms"] for i in json.loads(path.read_text(encoding="utf-8"))["items"])
+        for run, (_, path) in RUNS.items()
+    }
+    assert latency["new"] <= 3000 and latency["new"] - latency["old"] > 100
+    assert wiring == {
+        "min_items": 6,
+        "rules": [
+            {"metric": "pass_rate", "floor": 1.0, "max_drop": 0.0},
+            {"metric": "latency_p95_ms", "max": 3000},
+        ],
+    }
+    assert rise == {
+        "min_items": 6,
+        "rules": [{"metric": "pass_rate", "floor": 1.0}, {"metric": "latency_p95_ms", "max_rise": 100}],
+    }
+
+
+@pytest.mark.parametrize("run", sorted(RUNS))
+def test_every_item_meets_its_own_expectation(run: str, tmp_path: Path) -> None:
+    """The suite's two scorers, applied to what the gateway answers now: this is what "6/6 passed" means."""
+    policy, _ = RUNS[run]
+    target = _target()
+    expected = {item["id"]: item["expected"] for item in _suite_items()}
+    for item_id, _, doc in _post_suite(policy, tmp_path):
+        out = _output(target, doc)
+        assert set(expected[item_id]) == {"regex", "field-equals"}
+        assert expected[item_id]["regex"] == r"^\[fake "
+        assert re.search(expected[item_id]["regex"], out["text"])
+        assert expected[item_id]["field-equals"] == {"rule_id": "support-reply", "fakes_only": True}
+        assert expected[item_id]["field-equals"].items() <= out["fields"].items()
