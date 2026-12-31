@@ -64,6 +64,6 @@ claimed.
 
 Nothing is scheduled; the implementation plan ends at Phase 4. Open items are Shane's:
 
-- Phase 2's two Yardstick criteria (X20, X21) are met on branch `phase-2-yardstick` (D-141); merging its pull
-  request is his call. Yardstick gates a route change by hand on fakes, and cannot gate on cost yet (D-136).
+- Phase 2's two Yardstick criteria (X20, X21) are met by pull request #11, branch
+  `phase-2-yardstick` (D-141). Yardstick gates a route change by hand on fakes, and cannot gate on cost yet (D-136).
 - The LinkedIn drafts in [`LINKEDIN_DRAFTS.md`](LINKEDIN_DRAFTS.md) are unposted and his to edit.

@@ -119,7 +119,7 @@ Checks, as CI runs them: `uv sync --locked`, `uv run ruff check . && uv run ruff
 - **Not deployed.** The Phase 2 server binds to `127.0.0.1` only and has no authentication. Nothing is hosted.
 - **Not measured.** No measured load, throughput, latency or cost-saving figure is claimed anywhere; latencies shown
   are the illustrative catalog's declared values.
-- **Phase 2's Yardstick criteria are met on branch `phase-2-yardstick`, not yet merged.** X20 is a CI test;
+- **Phase 2's Yardstick criteria are met by pull request #11 (branch `phase-2-yardstick`).** X20 is a CI test;
   X21 is a by-hand run against `switchyard serve`, output in `NEXT.md` (D-141). The Yardstick gate does not run in CI.
   See [`docs/RELEASE_NOTES.md`](docs/RELEASE_NOTES.md).
 - **Single process.** The ledger lock is in one process; PRD question Q13 says what a shared store would need.

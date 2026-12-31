@@ -20,6 +20,8 @@ Each pull request and merge commit was checked with `git log -1 <commit>` and th
   variables (D-135). PRD section 9 corrected and given a per-step status.
 - Changed: one line of `switchyard demo` output (the section 9 wording) and its committed transcript.
 - No engine, fixture, golden, dependency or workflow change. Tests: 745 passed (737 before).
+- Pre-merge review, 2026-12-30 (D-143 to D-146): the two scripts now refuse a crashed gate, an empty run and a
+  changed Yardstick clone, and always stop their gateway; 17 new tests. 762 passed.
 
 ## Closure (not deployed)
 
@@ -77,7 +79,7 @@ Each pull request and merge commit was checked with `git log -1 <commit>` and th
 
 ## Known gaps (all phases)
 
-- Phase 2 exit criteria X20 and X21 are met on `phase-2-yardstick`, not yet merged (D-141). Yardstick cannot gate on
+- Phase 2 exit criteria X20 and X21 are met by pull request #11, branch `phase-2-yardstick` (D-141). Yardstick cannot gate on
   cost for this target yet (D-136).
 - The "Shane to confirm" rows were answered on 2026-12-07 (D-121 to D-127): every default kept, MIT license
   added, AC-C2's condition written into the PRD, port 8600 confirmed.
