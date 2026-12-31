@@ -1,5 +1,38 @@
 # NEXT: Switchyard
 
+## 2026-12-30: pre-merge review of PR #11 (scheduled run, branch `phase-2-yardstick`, not merged)
+
+A fresh review agent read the whole diff and found nothing that blocks merging: no golden or expected value edited,
+no secret, every provider still a fake. **Nothing is deployed.** Fixed here:
+
+- `run-demo.sh` treated a crash in gate 2 as the expected failure, and an empty run as a result. Both now exit 1 (D-143).
+- A stopped script left its gateway running on 8600; a Yardstick clone with edited source was accepted; the headers
+  overstated "no network call". Fixed in both scripts (D-144).
+- CI did not notice a loosened gate file or a changed suite expectation. 17 new tests (D-145).
+- README, EXEC_BRIEF, WRITEUP and RELEASE_NOTES said "not yet merged", false on merge (D-146).
+
+**What the demo does not do:** it applies no route. It starts a throwaway gateway on each policy file and reports
+whether the change would pass two gates, so there is no gate to bypass and none that blocks a real change.
+
+### Gate (on the final tree)
+
+`uv sync --locked` exit 0; `ruff check .` exit 0; `ruff format --check .` exit 0, 123 files; `mypy` exit 0, 103 source
+files; `pytest` exit 0, **762 passed** (745 before); example report and example views unchanged. CI: see the PR.
+
+### Not verified
+
+- **The edited scripts have not been run against Yardstick itself.** No clone was in this run's scope. They were run with
+  the real gateway and a stand-in Yardstick: every line Switchyard itself prints matched `transcript.txt`, except the
+  request counts, because the stand-in sends one request instead of six.
+- The committed transcript and run files are the 2026-12-24 ones, unchanged.
+
+### You:
+
+- You: merge PR #11 if you agree. That closes Phase 2.
+- You: run `bash examples/yardstick/run-demo.sh /path/to/yardstick > /tmp/t.txt` once and
+  `cmp /tmp/t.txt examples/yardstick/transcript.txt`. The clone must be clean and at `49756c3`.
+- You: the D-136, D-135 and `CLAUDE.md` items under 2026-12-24 below are still yours.
+
 ## 2026-12-24: Phase 2 X20 and X21 met (scheduled run, branch `phase-2-yardstick`)
 
 **X20 and X21 are met on this branch; Phase 2 closes when its draft pull request merges.** Shane's go: chat
