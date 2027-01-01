@@ -1,0 +1,6 @@
+# Values for the four X-Switchyard-* routing headers the Yardstick target sends (D-135). Not secrets:
+# illustrative routing labels for the support-reply rule. run-demo.sh exports them for Yardstick only.
+SWITCHYARD_TEAM=support
+SWITCHYARD_APP=helpdesk
+SWITCHYARD_USE_CASE=reply-draft
+SWITCHYARD_TASK_CLASS=draft

@@ -592,11 +592,23 @@ The daily report row for team `support` after the provider-outage case (section 
 Ledger for the case: 22 entries. 11 reserves totalling 1,470 (six of 120 and five of 150). 11 settles totalling
 650 (five of 112, one of 90, five of 0). `held` ends at 0. 650 = 5 × 112 + 90.
 
-## 9. Capability F: hand-off to Yardstick (design only, not built)
+## 9. Capability F: hand-off to Yardstick (run by hand on fakes; the CI gate is a design)
 
 A **route change** is a change to the policy file that moves a use case to a different tier or model. It can cut
-cost and quietly cut quality. Switchyard cannot see quality. The gate below is a design. No part of it is built
-in Phases 1 to 4, and it has not been run.
+cost and quietly cut quality. Switchyard cannot see quality. The gate below was a design in Phases 1 to 4.
+
+**Status (2026-12-24, D-141).** Steps 3 and 4, and pinning a baseline, are built as a script and have been run by
+hand on the same machine, against fakes: `examples/yardstick/run-demo.sh` (transcript in
+`examples/yardstick/transcript.txt`). Nothing below runs in CI, and no rule carries an `eval` block.
+
+| Step | Status |
+|---|---|
+| 1. `eval` block on a rule | Design, not built. The demo's suite and gate files live in `examples/yardstick/` |
+| 2. `policy diff` in CI | The command is built (Phase 3); no CI step runs it. The demo runs it by hand with the fixture sample requests (D-088), not the suite's inputs |
+| 3. Run the suite through the gateway with the new policy | Built and run by hand: Yardstick's `http` target against the gateway on `127.0.0.1:8600` |
+| 4. Gate against the old route's baseline | Run by hand: one gate passes (exit 0), one fails on a p95 latency rise (exit 1) |
+| 5. Pin on merge | The demo pins the old route's run by hand; pinning on merge is a design |
+| Budget downgrade rule (`min_tier`) | Design, not built |
 
 1. A rule may name an eval suite: `eval: {suite: evals/reply-draft.yaml, gate: evals/reply-draft-gate.yaml}`.
    These are Yardstick suite and gate files kept in the repo that owns the use case.
@@ -607,11 +619,14 @@ in Phases 1 to 4, and it has not been run.
 3. For each changed rule with an `eval` block, CI runs the suite through Switchyard with the **new** policy,
    using Yardstick's `http` target against the Phase 2 gateway on `127.0.0.1`:
    `yardstick run -s <suite> --http <target.yaml> --target-name <rule id> -o runs/<rule id>.json`.
-   The gateway's response carries `latency_ms` and `cost_usd` (the trace's `cost_micro` as a six-decimal string),
-   which Yardstick's `http` target reads.
+   The gateway's response carries `latency_ms` and `cost_usd` (the trace's `cost_micro` as a six-decimal string).
+   Yardstick's `http` target reads `latency_ms`. It does not read `cost_usd`: it requires a JSON number there and
+   refuses a string, so the committed target leaves `cost_usd` unmapped and records `cost_micro` as a field
+   (corrected 2026-12-24, D-136; this step said Yardstick reads both).
 4. `yardstick gate runs/<rule id>.json -c <gate file>` compares against the baseline pinned for the **old**
    route. Exit 0 passes, 1 fails the check, 2 means bad input. A gate file can hold a quality floor and
-   `max_drop`, and also `max` or `max_rise` on `latency_p95_ms` and `cost_per_item_usd`.
+   `max_drop`, and also `max` or `max_rise` on `latency_p95_ms` and `cost_per_item_usd`. A cost rule has nothing
+   to read until D-136 is settled: Yardstick reports cost as "not reported" for this target.
 5. On merge, `yardstick baseline pin` records the new run as the baseline.
 
 The same idea applies to budget downgrades: a rule's `min_tier` should only be set below its first tier when a

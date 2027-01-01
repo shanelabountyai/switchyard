@@ -1,0 +1,9 @@
+# Gate 2 of the demo (D-137): expected to FAIL on the new route. p95 latency may rise at most 100 ms over the
+# baseline pinned for the old route. The fakes answer in each model's declared_latency_ms (illustrative
+# catalog), so this measures the route change's latency number, not answer quality.
+min_items: 6
+rules:
+  - metric: pass_rate
+    floor: 1.0
+  - metric: latency_p95_ms
+    max_rise: 100

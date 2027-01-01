@@ -175,7 +175,7 @@ clock. Amounts are µUSD (1 USD = 1,000,000 µUSD). Times are ms after the case 
   config_version sha256:8162d211b7cbfb1fbd51021547819ad895fd82f841a9d212fe7900ce83e27f46
               -> sha256:03a6e925b9f7ad84108c5910afd8cd4f38ead2333e60b2d2e2bdd6667ae204bf (every cache entry stops matching)
   As a CI step, `switchyard policy diff` exits 1 here: a sample's route changed, so a person looks.
-  It says nothing about answer quality; the Yardstick gate in PRD section 9 is a design, not built.
+  It says nothing about answer quality; the PRD section 9 gate runs by hand on fakes (examples/yardstick).
   files: demo-output/policy-diff/policy-diff.md, demo-output/policy-diff/policy-diff.json
 
 == Summary ==

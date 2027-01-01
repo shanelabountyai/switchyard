@@ -1,0 +1,18 @@
+# Yardstick http target against the switchyard serve command (real clock; fakes only)
+Fake providers returning canned text, illustrative prices. Not deployed.
+This measures the wiring, cost and latency numbers, not answer quality (PRD section 9).
+Yardstick: shanelabountyai/yardstick at 49756c3faf1cdb0bf2a161418e76d9274162fa78
+$ uv run switchyard serve --catalog fixtures/catalog/illustrative-catalog.yaml --policy fixtures/policy/illustrative-policy.yaml --teams fixtures/teams/illustrative-teams.yaml --data-dir yardstick-demo-output/serve-cli/data
+$ env SWITCHYARD_TEAM=support SWITCHYARD_APP=helpdesk SWITCHYARD_USE_CASE=reply-draft SWITCHYARD_TASK_CLASS=draft uv run --project <yardstick clone> yardstick run -s examples/yardstick/suite-reply-draft.yaml --http examples/yardstick/switchyard-http-target.yaml --target-name support-reply --no-git -o yardstick-demo-output/serve-cli/run.json
+sha256:28f8b0ba55baad62  switchyard-reply-draft  6/6 passed  -> yardstick-demo-output/serve-cli/run.json
+[yardstick run exit 0]
+--- switchyard serve output ---
+Fake providers and illustrative prices only. Listening on 127.0.0.1 only. Not for deployment.
+Listening on http://127.0.0.1:8600  (fake controls off)
+--- switchyard serve exit 143 (stopped with SIGTERM, which ends the process: 143 is expected) ---
+reply-01 passed alder-medium latency_ms=900 (real clock over a fake latency) cost_micro=356 (illustrative)
+reply-02 passed alder-medium latency_ms=900 (real clock over a fake latency) cost_micro=352 (illustrative)
+reply-03 passed alder-medium latency_ms=900 (real clock over a fake latency) cost_micro=354 (illustrative)
+reply-04 passed alder-medium latency_ms=901 (real clock over a fake latency) cost_micro=348 (illustrative)
+reply-05 passed alder-medium latency_ms=901 (real clock over a fake latency) cost_micro=352 (illustrative)
+reply-06 passed alder-medium latency_ms=900 (real clock over a fake latency) cost_micro=350 (illustrative)

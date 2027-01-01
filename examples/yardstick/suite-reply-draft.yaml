@@ -1,0 +1,27 @@
+# Yardstick suite for the Switchyard route-change demo (D-137). Synthetic prompts only; no real data.
+# FAKES ONLY: the gateway's providers return canned text ("[fake <model>] ..."), so these scorers check the
+# wiring (a fake answered, through the rule under test), not answer quality (PRD section 9).
+name: switchyard-reply-draft
+description: Illustrative reply-draft requests sent through the Switchyard gateway to the support-reply rule.
+scorers:
+  - name: regex
+  - name: field-equals
+items:
+  - id: reply-01
+    input: {prompt: "Illustrative ticket: the customer asks how to change the billing email.", max_tokens: 40}
+    expected: {regex: "^\\[fake ", field-equals: {rule_id: support-reply, fakes_only: true}}
+  - id: reply-02
+    input: {prompt: "Illustrative ticket: an invoice shows the wrong company name.", max_tokens: 40}
+    expected: {regex: "^\\[fake ", field-equals: {rule_id: support-reply, fakes_only: true}}
+  - id: reply-03
+    input: {prompt: "Illustrative ticket: the customer cannot find last month's export.", max_tokens: 40}
+    expected: {regex: "^\\[fake ", field-equals: {rule_id: support-reply, fakes_only: true}}
+  - id: reply-04
+    input: {prompt: "Illustrative ticket: a password reset link has expired.", max_tokens: 40}
+    expected: {regex: "^\\[fake ", field-equals: {rule_id: support-reply, fakes_only: true}}
+  - id: reply-05
+    input: {prompt: "Illustrative ticket: the customer wants to add a second admin.", max_tokens: 40}
+    expected: {regex: "^\\[fake ", field-equals: {rule_id: support-reply, fakes_only: true}}
+  - id: reply-06
+    input: {prompt: "Illustrative ticket: the customer asks when the plan renews.", max_tokens: 40}
+    expected: {regex: "^\\[fake ", field-equals: {rule_id: support-reply, fakes_only: true}}

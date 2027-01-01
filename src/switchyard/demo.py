@@ -336,7 +336,8 @@ def _route_change(diff: PolicyDiff, out: Path) -> list[str]:
         "  As a CI step, `switchyard policy diff` exits 1 here: a sample's route changed, so a person looks."
     )
     lines.append(
-        "  It says nothing about answer quality; the Yardstick gate in PRD section 9 is a design, not built."
+        "  It says nothing about answer quality; "
+        "the PRD section 9 gate runs by hand on fakes (examples/yardstick)."
     )
     lines.append(
         f"  files: {_p(out.joinpath(DIFF_DIR, 'policy-diff.md'))}, "
